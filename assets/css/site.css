@@ -660,3 +660,19 @@ a.chip:hover { border-color: var(--blue); color: var(--navy); }
   .p-nav { grid-template-columns: 1fr 1fr; }
   .p-nav .p-all { display: none; }
 }
+
+/* ================================================================== logo mark + commercial document */
+.pm-mark { position: absolute; right: 12px; bottom: 12px; width: auto !important; height: 22px !important; padding: 5px 8px; box-sizing: content-box; background: rgba(255,255,255,.88); border-radius: 8px; transform: none !important; pointer-events: none; }
+.p-media .pm-mark { height: 30px !important; right: 18px; bottom: 18px; }
+.doc {
+  display: flex; align-items: center; gap: 20px; padding: 22px 24px; border-radius: var(--r-lg);
+  background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow-sm); scroll-margin-top: 110px;
+}
+.doc:target { border-color: var(--blue); box-shadow: 0 0 0 4px var(--blue-50); }
+.doc-ico { position: relative; width: 56px; height: 64px; flex: none; display: grid; place-items: center; border-radius: 12px; background: var(--blue-50); color: var(--navy); border: 1px solid var(--blue-100); }
+.doc-ico .i { width: 28px; height: 28px; }
+.doc-ico em { position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%); font: 600 10px/1 var(--mono); font-style: normal; letter-spacing: .06em; background: #c2362b; color: #fff; padding: 3px 5px; border-radius: 4px; }
+.doc-txt { flex: 1; display: grid; gap: 4px; }
+.doc-txt b { font-weight: 600; font-size: 1.05rem; }
+.doc-txt span { color: var(--muted); font-size: 14.5px; }
+@media (max-width: 680px) { .doc { flex-wrap: wrap; } .doc .btn { width: 100%; } }

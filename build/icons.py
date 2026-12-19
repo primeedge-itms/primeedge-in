@@ -1,6 +1,7 @@
 """Line icons (24x24, stroke). Copied from the earlier site build."""
 
 ICONS = {
+    'download': '<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>',
     'arrow-ur': '<path d="M7 17 17 7M8 7h9v9"/>',
     'arrow-left': '<path d="M19 12H5M11 6l-6 6 6 6"/>',
     'search': '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',

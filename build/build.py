@@ -31,7 +31,7 @@ PHONE_LINK = "+914442769950"
 EMAIL = "info@primeedge.in"
 ADDRESS = "No. 36, 4th Floor, GRR Business Centre, Vaidhyaraman Street, T. Nagar, Chennai – 600 017"
 MAPS = "https://www.google.com/maps/search/?api=1&query=GRR+Business+Centre+Vaidhyaraman+Street+T+Nagar+Chennai"
-VERSION = "2"  # raise after changing CSS or JS so browsers fetch the new files
+VERSION = "3"  # raise after changing CSS or JS so browsers fetch the new files
 
 NAV = [
     ("home", "index.html", "Home"),
@@ -65,10 +65,39 @@ def product_photo(p: dict):
 def product_media(p: dict, big: bool = False) -> str:
     src, kind = product_photo(p)
     if src:
+        mark = ('<img class="pm-mark" src="assets/img/logo-dark.png" alt="" width="125" height="40">'
+                if kind == "photo" else "")
         return (f'<img class="pm-{kind}" src="{src}" alt="{html.escape(p["name"])}" '
-                f'loading="{"eager" if big else "lazy"}">')
+                f'loading="{"eager" if big else "lazy"}">{mark}')
     return (f'<span class="ph" aria-hidden="true">{tiles("tiles ph-tiles")}'
             f'<span class="ph-ico">{icon(p["icon"])}</span></span>')
+
+
+def product_doc(p: dict):
+    """The product's commercial document, assets/docs/<slug>.pdf, with its size, if it has been added."""
+    f = ROOT / "assets/docs" / f"{p['slug']}.pdf"
+    if not f.exists():
+        return None, None
+    kb = f.stat().st_size / 1024
+    return f"assets/docs/{p['slug']}.pdf", (f"{kb / 1024:.1f} MB" if kb > 1024 else f"{kb:.0f} KB")
+
+
+def doc_panel(p: dict) -> str:
+    href, size = product_doc(p)
+    title = f"{esc(p['name'])}: commercial document"
+    if href:
+        action = (f'<a class="btn btn-primary" href="{href}" download="Prime-Edge-{p["slug"]}.pdf">'
+                  f'{icon("download")} Download PDF</a>')
+        meta = f"PDF · {size}"
+    else:
+        action = (f'<a class="btn btn-line" href="contact.html?about={p["slug"]}&amp;doc=1">'
+                  f'{icon("mail")} Request by email</a>')
+        meta = "PDF · Available soon"
+    return f"""<div class="doc reveal" id="downloads">
+      <span class="doc-ico">{icon("file")}<em>PDF</em></span>
+      <div class="doc-txt"><b>{title}</b><span>Product overview, features and commercial details. {meta}</span></div>
+      {action}
+    </div>"""
 
 
 def product_card(p: dict, cls: str = "pcard") -> str:
@@ -313,11 +342,15 @@ def product_body(p: dict) -> str:
         <p class="p-eyebrow">{esc(p['eyebrow'])}</p>
         <p class="lead">{esc(p['lead'])}</p>
         <ul class="ticks">{hl}</ul>
-        <div class="btns"><a class="btn btn-primary" href="contact.html?about={p['slug']}">Request datasheet {icon("arrow")}</a><a class="btn btn-line" href="tel:{PHONE_LINK}">{icon("phone")} Talk to sales</a></div>
+        <div class="btns"><a class="btn btn-primary" href="contact.html?about={p['slug']}">Get a quote {icon("arrow")}</a><a class="btn btn-line" href="#downloads">{icon("download")} Commercial document</a></div>
         {note}
       </div>
     </div>
   </div>
+</section>
+
+<section class="sec" style="padding-bottom:0">
+  <div class="wrap">{doc_panel(p)}</div>
 </section>
 
 <section class="sec">

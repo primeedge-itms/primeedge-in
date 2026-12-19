@@ -66,6 +66,10 @@
     if (about && sel) {
       var opt = Array.prototype.find.call(sel.options, function (o) { return o.dataset.slug === about; });
       if (opt) sel.value = opt.value;
+      var msg = form.querySelector("textarea[name=message]");
+      if (opt && msg && new URLSearchParams(location.search).get("doc")) {
+        msg.value = "Please send me the commercial document for the " + opt.value + ".";
+      }
     }
     form.addEventListener("submit", function (e) {
       e.preventDefault();
