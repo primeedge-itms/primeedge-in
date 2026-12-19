@@ -25,6 +25,8 @@ ROOT = Path(__file__).resolve().parent.parent
 PAGES = Path(__file__).resolve().parent / "pages"
 
 SITE_URL = "https://primeedge.in/"
+# Path the site is served from. "/" on primeedge.in; "/primeedge-in/" on the github.io preview.
+BASE_PATH = "/primeedge-in/"
 COMPANY = "Prime Edge Info Solutions Pvt Ltd"
 PHONE = "+91 44 4276 9950"
 PHONE_LINK = "+914442769950"
@@ -255,7 +257,7 @@ def shell(meta: dict, body: str, name: str) -> str:
                         "addressLocality": "Chennai", "postalCode": "600017", "addressRegion": "Tamil Nadu", "addressCountry": "IN"},
         }, ensure_ascii=False) + "</script>"
     # 404.html is served for any missing address, so pin its links to the site root
-    robots = '<meta name="robots" content="noindex">\n<base href="/">' if name == "404.html" else ""
+    robots = '<meta name="robots" content="noindex">\n<base href="' + BASE_PATH + '">' if name == "404.html" else ""
     return f"""<!doctype html>
 <html lang="en">
 <head>

@@ -29,3 +29,12 @@ After changing CSS or JS, raise `VERSION` in `build/build.py` so browsers fetch 
 - Bus photos: only the new MTC low-floor / electric buses, from Prime Edge's own photos.
 - Stock photos are from Unsplash (free for commercial use).
 - Product photos, when available: add them to the product's section in `build/pages/products.html`.
+
+## Hosting
+
+Live preview: https://primeedge-itms.github.io/primeedge-in/ (GitHub Pages, branch `main`, root).
+
+To move to primeedge.in:
+1. In Hostinger DNS, set `A` records for `@` to 185.199.108.153, 185.199.109.153, 185.199.110.153, 185.199.111.153, and a `CNAME` for `www` to `primeedge-itms.github.io`.
+2. Add a `CNAME` file containing `primeedge.in`, set `BASE_PATH = "/"` in `build/build.py`, rebuild, commit, push.
+3. In the repository's Pages settings, tick "Enforce HTTPS" once the certificate is issued.
