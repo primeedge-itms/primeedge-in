@@ -33,19 +33,7 @@ nav: contact
         <div class="field"><label for="f-phone">Phone</label><input id="f-phone" name="phone" type="tel" autocomplete="tel"></div>
       </div>
       <div class="field"><label for="f-topic">I'm interested in</label>
-        <select id="f-topic" name="topic">
-          <option>General enquiry</option>
-          <option data-slug="avls">AVLS fleet platform</option>
-          <option data-slug="mnvr">MNVR on-board unit</option>
-          <option data-slug="vision">Vision Safety Suite (ADAS, DMS, 360°)</option>
-          <option data-slug="ais140">AIS-140 tracking device</option>
-          <option data-slug="afc">Fare collection</option>
-          <option data-slug="led-destination-board">Passenger information (boards and displays)</option>
-          <option>Other ITMS device</option>
-          <option>Factory fitment (bus manufacturer)</option>
-          <option>Smart city / ITMS programme</option>
-          <option>Careers</option>
-        </select>
+        <select id="f-topic" name="topic">{{contact:options}}</select>
       </div>
       <div class="field"><label for="f-msg">Message *</label><textarea id="f-msg" name="message" required></textarea></div>
       <div class="btns"><button class="btn btn-primary" type="submit">Send message {{icon:send}}</button></div>

@@ -19,6 +19,7 @@ from pathlib import Path
 
 from icons import ICONS
 import avls_modules as AVLS
+import catalog as CATALOG
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGES = Path(__file__).resolve().parent / "pages"
@@ -30,7 +31,7 @@ PHONE_LINK = "+914442769950"
 EMAIL = "info@primeedge.in"
 ADDRESS = "No. 36, 4th Floor, GRR Business Centre, Vaidhyaraman Street, T. Nagar, Chennai – 600 017"
 MAPS = "https://www.google.com/maps/search/?api=1&query=GRR+Business+Centre+Vaidhyaraman+Street+T+Nagar+Chennai"
-VERSION = "1"  # raise after changing CSS or JS so browsers fetch the new files
+VERSION = "2"  # raise after changing CSS or JS so browsers fetch the new files
 
 NAV = [
     ("home", "index.html", "Home"),
@@ -42,31 +43,46 @@ NAV = [
 ]
 
 # --------------------------------------------------------------------------- products
-# The ITMS devices that connect through the MNVR. Copy from the earlier site's
-# product pages. No specifications: datasheets are sent on request.
-DEVICE_GROUPS = [
-    ("Safety & compliance", [
-        ("ais140", "shield", "AIS-140 Tracking Device", "Vehicle location tracking with emergency buttons, built for the AIS-140 standard. Positions reach the State backend and AVLS."),
-        ("panic-button", "alert", "Panic Buttons", "For passengers and the driver. One press raises an alarm in the control room with the bus's location and live cameras."),
-        ("hooter", "megaphone", "Hooter & Alarm", "An on-board hooter and beacon for a panic press, overspeed, a door opened on the move or a command from the control room."),
-        ("alcohol-sensor", "activity", "Alcohol Sensor", "A breath-alcohol test in the cab, with a photo for every test and the result sent to the control room."),
-        ("tpms", "tyre", "Tyre Pressure Monitoring", "A sensor in each tyre reports pressure and temperature. The driver and the control room are warned when a tyre runs low or hot."),
-    ]),
-    ("Passenger information", [
-        ("led-destination-board", "sign", "LED Destination Boards", "Front, side, rear and inside boards with route number, destination and messages in English and regional languages."),
-        ("stop-display", "clock", "Bus Stop LED Display", "Arrival boards at stops and terminals with the next buses and predicted arrival times from AVLS."),
-        ("monitor-10", "display", "10\" Passenger Display", "Route, next stop and arrival information inside the bus, with announcements and media managed from AVLS."),
-    ]),
-    ("Operations & revenue", [
-        ("afc", "ticket", "Automatic Fare Collection", "Validators and conductor ticketing for card, QR, UPI and cash, working offline and feeding AVLS revenue reports."),
-        ("people-counter", "users", "People Counting Camera", "A 3D depth camera above each door counts boarding and alighting, stop by stop, for load profiles and revenue checks."),
-    ]),
-    ("Driver & connectivity", [
-        ("cluster", "gauge", "Digital Instrument Cluster", "A configurable digital cluster for speed, RPM, fuel or charge and warnings, with ITMS alerts on the dash."),
-        ("monitor-7", "mobile", "7\" Driver Console", "A touch console for camera views, reversing and 360° pictures, route selection, messages and two-way voice."),
-        ("wifi-box", "wifi", "Mobile Wi-Fi & Streaming Box", "An on-board cellular gateway that streams live video, uploads event clips and offloads recordings over depot Wi-Fi."),
-    ]),
-]
+CAT_NAME = dict(CATALOG.CATEGORIES)
+BY_SLUG = {p["slug"]: p for p in CATALOG.PRODUCTS}
+
+
+def product_url(p: dict) -> str:
+    return p.get("page", p["slug"] + ".html")
+
+
+def product_photo(p: dict):
+    """A real photo in assets/img/products/<slug>.*, or the AVLS screen for the platform."""
+    for ext in ("jpg", "png", "webp"):
+        f = ROOT / "assets/img/products" / f"{p['slug']}.{ext}"
+        if f.exists():
+            return f"assets/img/products/{p['slug']}.{ext}", "photo"
+    if p["slug"] == "avls":
+        return "assets/img/screens/fleet-map.jpg", "screen"
+    return None, None
+
+
+def product_media(p: dict, big: bool = False) -> str:
+    src, kind = product_photo(p)
+    if src:
+        return (f'<img class="pm-{kind}" src="{src}" alt="{html.escape(p["name"])}" '
+                f'loading="{"eager" if big else "lazy"}">')
+    return (f'<span class="ph" aria-hidden="true">{tiles("tiles ph-tiles")}'
+            f'<span class="ph-ico">{icon(p["icon"])}</span></span>')
+
+
+def product_card(p: dict, cls: str = "pcard") -> str:
+    return f"""<a class="{cls}" href="{product_url(p)}" data-cat="{p['cat']}" data-name="{html.escape(p['name'].lower())}"
+   data-text="{html.escape((p['name'] + ' ' + p['short'] + ' ' + p['eyebrow'] + ' ' + p['lead']).lower())}">
+  <span class="pc-img">{product_media(p)}</span>
+  <span class="pc-body">
+    <span class="tag-cat">{esc(CAT_NAME[p['cat']])}</span>
+    <h3>{esc(p['name'])}</h3>
+    <span class="pc-text">{esc(p['lead'])}</span>
+  </span>
+  <span class="pc-go" aria-hidden="true">{icon("arrow-ur")}</span>
+</a>"""
+
 
 # Addresses from the original primeedge.in site and the 2026 redesign, sent to
 # the closest page of this site so old links and search results keep working.
@@ -84,19 +100,15 @@ REDIRECTS = {
     "public-transport-management-system.html": "solutions.html#public-transport",
     "school-transport-management-systems.html": "solutions.html#school",
     "surveillance-and-monitoring.html": "solutions.html#surveillance",
-    "vehicle-tracking-system.html": "products.html#ais140",
-    "long-range-surveillance-camera.html": "products.html#mnvr",
-    "automatic-fare-collection-systems.html": "products.html#afc",
-    "onboard-wifi.html": "products.html#wifi-box",
-    "passenger-counting-systems.html": "products.html#people-counter",
-    "passenger-infotainment-system.html": "products.html#monitor-10",
-    "tyre-pressure-monitoring-system.html": "products.html#tpms",
-    # 2026 redesign (one page per product)
-    "mnvr.html": "products.html#mnvr", "vision.html": "products.html#vision",
-    "adas.html": "products.html#adas", "dms.html": "products.html#dms",
-    "surround-360.html": "products.html#surround-360",
-    **{slug + ".html": "products.html#" + slug
-       for _, items in DEVICE_GROUPS for slug, *_ in items},
+    "vehicle-tracking-system.html": "ais140.html",
+    "long-range-surveillance-camera.html": "mnvr.html",
+    "automatic-fare-collection-systems.html": "afc.html",
+    "onboard-wifi.html": "wifi-box.html",
+    "passenger-counting-systems.html": "people-counter.html",
+    "passenger-infotainment-system.html": "monitor-10.html",
+    "tyre-pressure-monitoring-system.html": "tpms.html",
+    # 2026 redesign
+    "vision.html": "products.html?cat=safety",
 }
 
 
@@ -119,7 +131,9 @@ def tiles(cls: str = "tiles") -> str:
             if o < 0.06:
                 continue
             x, y = c * 26 + r * 7, r * 26
-            out.append(f'<rect x="{x}" y="{y}" width="18" height="18" rx="3" opacity="{o:.2f}"/>')
+            # --d staggers the slow twinkle so it travels across the field as a wave
+            out.append(f'<rect x="{x}" y="{y}" width="18" height="18" rx="3" opacity="{o:.2f}" '
+                       f'style="--d:{-(c * 0.32 + r * 0.18):.2f}s"/>')
     return (f'<svg class="{cls}" viewBox="0 0 500 290" aria-hidden="true" focusable="false">'
             f'<g transform="skewX(-14)">{"".join(out)}</g></svg>')
 
@@ -150,8 +164,8 @@ def header(nav: str) -> str:
 
 
 def footer() -> str:
-    prod = [("products.html#avls", "AVLS platform"), ("products.html#mnvr", "MNVR on-board unit"),
-            ("products.html#vision", "Vision Safety Suite"), ("products.html#devices", "ITMS devices")]
+    prod = [("avls.html", "AVLS platform"), ("mnvr.html", "MNVR on-board unit"),
+            ("adas.html", "ADAS camera"), ("dms.html", "Driver monitoring"), ("products.html", "All products")]
     sol = [("solutions.html#smart-city", "Smart City & ITMS"), ("solutions.html#bus-oem", "Bus manufacturers"),
            ("solutions.html#public-transport", "Public transport"), ("solutions.html#school", "School transport"),
            ("solutions.html#fleet", "Fleet & logistics")]
@@ -238,18 +252,111 @@ def shell(meta: dict, body: str, name: str) -> str:
 
 
 # --------------------------------------------------------------------------- tokens
-def render_devices() -> str:
-    out = []
-    for group, items in DEVICE_GROUPS:
-        cards = "".join(f"""
-      <article class="device reveal" id="{slug}">
-        <span class="tile-ico">{icon(ic)}</span>
-        <h4>{esc(name)}</h4>
-        <p>{esc(text)}</p>
-        <a class="link" href="contact.html?about={slug}">Request datasheet {icon("arrow")}</a>
-      </article>""" for slug, ic, name, text in items)
-        out.append(f'<div class="device-group"><h3 class="group-title">{group}</h3><div class="device-grid">{cards}</div></div>')
-    return "\n".join(out)
+def render_catalog() -> str:
+    """The product range: category pills, search, sort and a card grid (filtered by site.js)."""
+    n = len(CATALOG.PRODUCTS)
+    pills = [f'<button type="button" data-cat="all" aria-pressed="true">All products <em>{n}</em></button>']
+    for key, name in CATALOG.CATEGORIES:
+        k = sum(1 for p in CATALOG.PRODUCTS if p["cat"] == key)
+        pills.append(f'<button type="button" data-cat="{key}" aria-pressed="false">{esc(name)} <em>{k}</em></button>')
+    cards = "\n".join(product_card(p) for p in CATALOG.PRODUCTS)
+    return f"""<div class="catalog" data-catalog>
+  <div class="cat-pills" role="group" aria-label="Filter by category">{"".join(pills)}</div>
+  <div class="cat-tools">
+    <label class="cat-search">{icon("search")}<span class="sr">Search products</span><input type="search" placeholder="Search products, e.g. camera, display, tracking" autocomplete="off"></label>
+    <label class="cat-sort"><span>Sort by</span><select aria-label="Sort products"><option value="featured">Featured</option><option value="az">Name A–Z</option><option value="za">Name Z–A</option></select></label>
+  </div>
+  <p class="cat-found" aria-live="polite"><b>{n}</b> products found</p>
+  <div class="pgrid">{cards}</div>
+  <div class="cat-empty" hidden><p>No product matches your search.</p><button type="button" class="btn btn-line btn-sm" data-clear>Clear filters</button></div>
+</div>"""
+
+
+def render_slider() -> str:
+    cards = "\n".join(product_card(p, "pcard") for p in CATALOG.PRODUCTS)
+    return f'<div class="slider" data-slider><div class="track" tabindex="0" aria-label="Products">{cards}</div></div>'
+
+
+def contact_options() -> str:
+    opts = ['<option>General enquiry</option>']
+    for key, name in CATALOG.CATEGORIES:
+        items = "".join(f'<option data-slug="{p["slug"]}">{esc(p["name"])}</option>'
+                        for p in CATALOG.PRODUCTS if p["cat"] == key)
+        opts.append(f'<optgroup label="{html.escape(name)}">{items}</optgroup>')
+    opts.append('<optgroup label="Other"><option>Factory fitment (bus manufacturer)</option>'
+                '<option>Smart city / ITMS programme</option><option>Careers</option></optgroup>')
+    return "".join(opts)
+
+
+def product_body(p: dict) -> str:
+    i = CATALOG.PRODUCTS.index(p)
+    prev_p = CATALOG.PRODUCTS[i - 1]
+    next_p = CATALOG.PRODUCTS[(i + 1) % len(CATALOG.PRODUCTS)]
+    cat = CAT_NAME[p["cat"]]
+    hl = "".join(f"<li>{esc(h)}</li>" for h in p["highlights"])
+    feats = "".join(f'<div class="card feature reveal"><span class="tile-ico">{icon(ic)}</span><h3>{esc(t)}</h3><p>{esc(d)}</p></div>'
+                    for ic, t, d in p["features"])
+    steps = "".join(f'<div class="step reveal"><span class="tile-ico">{icon(ic)}</span><span class="kicker">{n:02d} · {esc(t)}</span><p>{esc(d)}</p></div>'
+                    for n, (ic, t, d) in enumerate(p["steps"], 1))
+    works = "".join(product_card(BY_SLUG[s], "pcard pcard-sm") for s in p["works"] if s in BY_SLUG)
+    for_ = "".join(f'<span class="chip">{icon("check")}{esc(f)}</span>' for f in p["for"])
+    note = f'<p class="note">{icon("check")} {esc(p["note"])}</p>' if p.get("note") else ""
+    photo_note = "" if product_photo(p)[0] else '<span class="ph-note">Product photo coming soon</span>'
+    return f"""<section class="p-hero">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><a href="products.html">Products</a><span>/</span><a href="products.html?cat={p['cat']}">{esc(cat)}</a></nav>
+    <div class="p-top">
+      <div class="p-media">{product_media(p, big=True)}{photo_note}</div>
+      <div class="p-copy">
+        <span class="tag-cat">{esc(cat)}</span>
+        <h1 class="h1">{esc(p['name'])}</h1>
+        <p class="p-eyebrow">{esc(p['eyebrow'])}</p>
+        <p class="lead">{esc(p['lead'])}</p>
+        <ul class="ticks">{hl}</ul>
+        <div class="btns"><a class="btn btn-primary" href="contact.html?about={p['slug']}">Request datasheet {icon("arrow")}</a><a class="btn btn-line" href="tel:{PHONE_LINK}">{icon("phone")} Talk to sales</a></div>
+        {note}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <div class="sec-head"><span class="eyebrow">Key features</span><h2 class="h2">{esc(" ".join(p['h1']))}</h2></div>
+    <div class="grid-3">{feats}</div>
+  </div>
+</section>
+
+<section class="sec sec-soft">
+  <div class="wrap">
+    <div class="sec-head center"><span class="eyebrow">How it works</span><h2 class="h2">From the vehicle to the control room</h2></div>
+    <div class="steps">{steps}</div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <div class="sec-head split"><span class="eyebrow">Works with</span><h2 class="h2">Better together</h2>
+      <div class="for"><span class="kicker">Built for</span><div class="chips">{for_}</div></div></div>
+    <div class="pgrid pgrid-4">{works}</div>
+    <nav class="p-nav" aria-label="More products">
+      <a href="{product_url(prev_p)}">{icon("arrow-left")}<span><em>Previous</em>{esc(prev_p['name'])}</span></a>
+      <a href="products.html" class="p-all">{icon("dashboard")} All products</a>
+      <a href="{product_url(next_p)}" class="p-next"><span><em>Next</em>{esc(next_p['name'])}</span>{icon("arrow")}</a>
+    </nav>
+  </div>
+</section>
+
+<section class="sec" style="padding-top:0">
+  <div class="wrap">
+    <div class="cta reveal">
+      {tiles("tiles tiles-cta")}
+      <div><h2 class="h2">Interested in the {esc(p['name'])}?</h2>
+        <p>Tell us your vehicles and programme. We'll send the datasheet and a proposal for a pilot, factory fitment or retrofit.</p></div>
+      <div class="btns"><a class="btn btn-white" href="contact.html?about={p['slug']}">Request datasheet {icon("arrow")}</a></div>
+    </div>
+  </div>
+</section>"""
 
 
 def render_avls() -> str:
@@ -282,10 +389,10 @@ def render_avls() -> str:
 
 def fill(body: str) -> str:
     c = AVLS.counts()
-    n_devices = sum(len(i) for _, i in DEVICE_GROUPS)
     values = {
         "avls:total": str(c["total"]), "avls:areas": str(c["areas"]), "avls:live": str(c["live"]),
-        "avls:explorer": render_avls(), "devices": render_devices(), "devices:count": str(n_devices),
+        "avls:explorer": render_avls(), "catalog": render_catalog(), "slider": render_slider(),
+        "products:count": str(len(CATALOG.PRODUCTS)), "contact:options": contact_options(),
         "tiles": tiles(), "tiles:cta": tiles("tiles tiles-cta"),
         "phone": PHONE, "phone:link": PHONE_LINK, "email": EMAIL, "address": ADDRESS, "maps": MAPS,
     }
@@ -313,6 +420,13 @@ def main() -> None:
         body = fill(text[m.end():])
         (ROOT / src.name).write_text(shell(meta, body, src.name), encoding="utf-8")
         built.append(src.name)
+    for p in CATALOG.PRODUCTS:
+        if "page" in p:
+            continue
+        name = product_url(p)
+        meta = {"title": f"{p['name']} — {p['eyebrow']} | Prime Edge", "description": p["lead"], "nav": "products"}
+        (ROOT / name).write_text(shell(meta, product_body(p), name), encoding="utf-8")
+        built.append(name)
     for old, new in REDIRECTS.items():
         if old in built:
             continue

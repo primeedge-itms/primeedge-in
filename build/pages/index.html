@@ -7,8 +7,8 @@ nav: home
   {{tiles}}
   <div class="wrap">
     <div class="hero-copy">
-      <a class="badge" href="products.html#vision"><b>New</b> Vision Safety Suite: ADAS, DMS and 360° view {{icon:chev-right}}</a>
-      <h1 class="h1">Intelligent transport, <span class="grad-text">from the bus to the control room.</span></h1>
+      <a class="badge" href="products.html?cat=safety"><b>New</b> Vision Safety Suite: ADAS, DMS and 360° view {{icon:chev-right}}</a>
+      <h1 class="h1 h1-anim"><span class="ln"><span>Intelligent transport,</span></span> <span class="ln"><span class="grad-text">from the bus to the</span></span> <span class="ln"><span class="grad-text">control room.</span></span></h1>
       <p class="lead">Prime Edge designs and builds on-board video, live tracking and fleet intelligence for buses, fleets and smart cities. One partner for the device in the vehicle, the platform in the control room and the people who keep it running.</p>
       <div class="btns">
         <a class="btn btn-primary" href="products.html">Explore products {{icon:arrow}}</a>
@@ -21,9 +21,9 @@ nav: home
       </div>
     </div>
 
-    <div class="hero-shot">
+    <div class="hero-shot" data-tilt>
       <figure class="shot">
-        <div class="shot-bar"><i></i><i></i><i></i><span>AVLS · Live tracking</span></div>
+        <div class="shot-bar"><i></i><i></i><i></i><span>AVLS · Live tracking</span><b class="live"><span class="live-dot"></span>Live</b></div>
         <img src="assets/img/screens/tracking.jpg" width="1920" height="780" alt="AVLS live tracking: following a bus on the map with its speed, location and trail" fetchpriority="high">
       </figure>
       <div class="float float-a"><span class="tile-ico">{{icon:pin}}</span><div><b>Live tracking</b><span>Every bus on the map, every couple of seconds</span></div></div>
@@ -33,16 +33,12 @@ nav: home
   </div>
 </section>
 
-<section class="strip" aria-label="Who we serve">
-  <div class="wrap">
-    <p>Built for</p>
-    <ul>
-      <li>{{icon:city}} Smart cities</li>
-      <li>{{icon:factory}} Bus manufacturers</li>
-      <li>{{icon:bus}} Public transport</li>
-      <li>{{icon:school}} School transport</li>
-      <li>{{icon:truck}} Fleet &amp; logistics</li>
-    </ul>
+<section class="stats-band" aria-label="Prime Edge in numbers">
+  <div class="wrap stats-row">
+    <div class="sb"><span class="tile-ico">{{icon:dashboard}}</span><div><b><span data-count="{{avls:total}}">{{avls:total}}</span></b><span>AVLS modules on one platform</span></div></div>
+    <div class="sb"><span class="tile-ico">{{icon:layers}}</span><div><b><span data-count="{{products:count}}">{{products:count}}</span></b><span>Products, from software to sensors</span></div></div>
+    <div class="sb"><span class="tile-ico">{{icon:city}}</span><div><b><span data-count="6">6</span></b><span>Transport sectors served</span></div></div>
+    <div class="sb"><span class="tile-ico">{{icon:shield}}</span><div><b>AIS-140</b><span>Ready tracking and emergency buttons</span></div></div>
   </div>
 </section>
 
@@ -50,52 +46,17 @@ nav: home
   <div class="wrap">
     <div class="sec-head split">
       <span class="eyebrow">Products</span>
-      <h2 class="h2">One connected system, every layer of the vehicle</h2>
-      <p class="lead">Software for the control room, rugged electronics for the vehicle and AI cameras for the road. Each product works on its own, and better together.</p>
-    </div>
-
-    <div class="bento">
-      <a class="card b-avls reveal" href="avls.html">
-        <span class="kicker">Platform</span>
-        <h3>AVLS fleet command platform</h3>
-        <p>{{avls:total}} modules on one platform: live tracking, video, crew, maintenance, ticketing, revenue and passenger information.</p>
-        <span class="link">Explore AVLS {{icon:arrow}}</span>
-        <div class="b-img"><img src="assets/img/screens/fleet-map.jpg" width="1920" height="516" alt="AVLS fleet map: every bus in the city in its status colour" loading="lazy"></div>
-      </a>
-      <a class="card b-mnvr reveal" href="products.html#mnvr">
-        <span class="tile-ico">{{icon:cpu}}</span>
-        <span class="kicker">On-board unit</span>
-        <h3>MNVR</h3>
-        <p>The rugged unit in every vehicle: multi-camera recording, live location, vehicle health and safety alerts in one box.</p>
-        <span class="link">See the MNVR {{icon:arrow}}</span>
-      </a>
-      <a class="card b-vision reveal" href="products.html#vision">
-        <div class="row"><span class="tile-ico">{{icon:eye}}</span><span class="pill-new">New</span></div>
-        <span class="kicker">AI safety cameras</span>
-        <h3>Vision Safety Suite</h3>
-        <p>ADAS forward camera, driver monitoring and 360° surround view, warning the driver and reporting to the control room.</p>
-        <span class="link">See the suite {{icon:arrow}}</span>
-      </a>
-      <div class="card b-devices reveal">
-        <div>
-          <span class="kicker">ITMS devices</span>
-          <h3>{{devices:count}} devices that connect through the MNVR</h3>
-          <a class="link" href="products.html#devices">All devices {{icon:arrow}}</a>
-        </div>
-        <div class="chips">
-          <a class="chip" href="products.html#ais140">{{icon:shield}} AIS-140 tracking</a>
-          <a class="chip" href="products.html#panic-button">{{icon:alert}} Panic buttons</a>
-          <a class="chip" href="products.html#led-destination-board">{{icon:sign}} LED destination boards</a>
-          <a class="chip" href="products.html#stop-display">{{icon:clock}} Bus stop displays</a>
-          <a class="chip" href="products.html#afc">{{icon:ticket}} Fare collection</a>
-          <a class="chip" href="products.html#people-counter">{{icon:users}} People counting</a>
-          <a class="chip" href="products.html#tpms">{{icon:tyre}} Tyre pressure</a>
-          <a class="chip" href="products.html#alcohol-sensor">{{icon:activity}} Alcohol sensor</a>
-          <a class="chip" href="products.html#wifi-box">{{icon:wifi}} Wi-Fi &amp; streaming</a>
-          <a class="chip" href="products.html#monitor-7">{{icon:mobile}} Driver console</a>
+      <h2 class="h2">One ecosystem, every layer of the vehicle</h2>
+      <div class="sec-side">
+        <p class="lead">Software for the control room, rugged electronics for the vehicle and AI cameras for the road. Each product works on its own, and better together.</p>
+        <div class="slider-ctl">
+          <a class="btn btn-primary" href="products.html">View all products {{icon:arrow}}</a>
+          <button type="button" class="nav-btn" data-prev aria-label="Previous products">{{icon:arrow-left}}</button>
+          <button type="button" class="nav-btn" data-next aria-label="Next products">{{icon:arrow}}</button>
         </div>
       </div>
     </div>
+    {{slider}}
   </div>
 </section>
 
@@ -138,7 +99,7 @@ nav: home
         <li><span><b>Driver monitoring</b> — drowsiness, distraction and phone use, with spoken alerts</span></li>
         <li><span><b>360° surround view</b> — four cameras stitched into one bird's-eye picture</span></li>
       </ul>
-      <div class="btns"><a class="btn btn-primary" href="products.html#vision">Explore the suite {{icon:arrow}}</a><a class="btn btn-line" href="contact.html?about=vision">Join the pilot</a></div>
+      <div class="btns"><a class="btn btn-primary" href="products.html?cat=safety">Explore the suite {{icon:arrow}}</a><a class="btn btn-line" href="contact.html?about=adas">Join the pilot</a></div>
     </div>
   </div>
 </section>

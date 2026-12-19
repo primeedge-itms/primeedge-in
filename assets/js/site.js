@@ -85,6 +85,110 @@
     });
   }
 
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // product catalogue: category pills, search and sort; ?cat=<key> preselects a category
+  var cat = doc.querySelector("[data-catalog]");
+  if (cat) {
+    var grid = cat.querySelector(".pgrid");
+    var cards = Array.prototype.slice.call(grid.children);
+    var pills = Array.prototype.slice.call(cat.querySelectorAll(".cat-pills button"));
+    var search = cat.querySelector(".cat-search input");
+    var sort = cat.querySelector(".cat-sort select");
+    var found = cat.querySelector(".cat-found b");
+    var empty = cat.querySelector(".cat-empty");
+    var current = "all";
+    var params = new URLSearchParams(location.search);
+    if (params.get("cat") && pills.some(function (b) { return b.dataset.cat === params.get("cat"); })) current = params.get("cat");
+
+    function apply(animate) {
+      var q = search.value.trim().toLowerCase();
+      var order = cards.slice();
+      if (sort.value === "az") order.sort(function (a, b) { return a.dataset.name.localeCompare(b.dataset.name); });
+      if (sort.value === "za") order.sort(function (a, b) { return b.dataset.name.localeCompare(a.dataset.name); });
+      var n = 0;
+      order.forEach(function (c) {
+        grid.appendChild(c);
+        var show = (current === "all" || c.dataset.cat === current) && (!q || c.dataset.text.indexOf(q) > -1);
+        c.classList.toggle("is-hidden", !show);
+        c.classList.remove("pop");
+        if (show) {
+          if (animate && !reduce) { void c.offsetWidth; c.style.animationDelay = (n * 0.035) + "s"; c.classList.add("pop"); }
+          n++;
+        }
+      });
+      pills.forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.cat === current)); });
+      found.textContent = n;
+      found.parentNode.lastChild.textContent = n === 1 ? " product found" : " products found";
+      empty.hidden = n > 0;
+    }
+    pills.forEach(function (b) {
+      b.addEventListener("click", function () {
+        current = b.dataset.cat;
+        var u = new URL(location.href);
+        if (current === "all") u.searchParams.delete("cat"); else u.searchParams.set("cat", current);
+        history.replaceState(null, "", u);
+        apply(true);
+      });
+    });
+    search.addEventListener("input", function () { apply(false); });
+    sort.addEventListener("change", function () { apply(true); });
+    cat.querySelector("[data-clear]").addEventListener("click", function () { search.value = ""; current = "all"; sort.value = "featured"; apply(true); });
+    apply(false);
+  }
+
+  // product slider arrows (the track itself scrolls and snaps natively)
+  doc.querySelectorAll("[data-slider]").forEach(function (sl) {
+    var track = sl.querySelector(".track");
+    var scope = sl.closest("section") || doc;
+    var prev = scope.querySelector("[data-prev]"), next = scope.querySelector("[data-next]");
+    function step() { var c = track.querySelector(".pcard"); return c ? c.getBoundingClientRect().width + 22 : 300; }
+    function update() {
+      if (prev) prev.disabled = track.scrollLeft < 8;
+      if (next) next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 8;
+    }
+    if (prev) prev.addEventListener("click", function () { track.scrollBy({ left: -step() * 2, behavior: "smooth" }); });
+    if (next) next.addEventListener("click", function () { track.scrollBy({ left: step() * 2, behavior: "smooth" }); });
+    track.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    update();
+  });
+
+  // hero screen: starts tilted back and settles flat as the page scrolls
+  var tilt = doc.querySelector("[data-tilt] .shot");
+  if (tilt && !reduce) {
+    var ticking = false;
+    function setTilt() {
+      var p = Math.min(1, Math.max(0, window.scrollY / (window.innerHeight * 0.55)));
+      tilt.style.setProperty("--tilt", (14 * (1 - p)).toFixed(2) + "deg");
+      tilt.style.setProperty("--sc", (0.96 + 0.04 * p).toFixed(4));
+      ticking = false;
+    }
+    setTilt();
+    window.addEventListener("scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(setTilt); } }, { passive: true });
+  }
+
+  // numbers count up once when they come into view
+  var counters = doc.querySelectorAll("[data-count]");
+  if (counters.length && "IntersectionObserver" in window && !reduce) {
+    var co = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        co.unobserve(en.target);
+        var el = en.target, end = +el.dataset.count, t0 = null, dur = 1600;
+        function frame(t) {
+          if (!t0) t0 = t;
+          var k = Math.min(1, (t - t0) / dur);
+          el.textContent = Math.round(end * (1 - Math.pow(1 - k, 3)));
+          if (k < 1) requestAnimationFrame(frame);
+        }
+        el.textContent = "0";
+        requestAnimationFrame(frame);
+      });
+    }, { threshold: 0.6 });
+    counters.forEach(function (el) { co.observe(el); });
+  }
+
   var y = doc.querySelector("[data-year]");
   if (y) y.textContent = new Date().getFullYear();
 })();
