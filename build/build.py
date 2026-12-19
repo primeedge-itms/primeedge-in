@@ -31,7 +31,7 @@ PHONE_LINK = "+914442769950"
 EMAIL = "info@primeedge.in"
 ADDRESS = "No. 36, 4th Floor, GRR Business Centre, Vaidhyaraman Street, T. Nagar, Chennai – 600 017"
 MAPS = "https://www.google.com/maps/search/?api=1&query=GRR+Business+Centre+Vaidhyaraman+Street+T+Nagar+Chennai"
-VERSION = "3"  # raise after changing CSS or JS so browsers fetch the new files
+VERSION = "4"  # raise after changing CSS or JS so browsers fetch the new files
 
 NAV = [
     ("home", "index.html", "Home"),
@@ -52,21 +52,35 @@ def product_url(p: dict) -> str:
 
 
 def product_photo(p: dict):
-    """A real photo in assets/img/products/<slug>.*, or the AVLS screen for the platform."""
+    """Image for a product, best first:
+    1. assets/img/products/<slug>.*      Prime Edge's own photo (gets the logo mark)
+    2. the AVLS screen, for the platform
+    3. assets/img/illustrative/<slug>.*  licensed photo of the kind of equipment (labelled, credited)
+    """
     for ext in ("jpg", "png", "webp"):
         f = ROOT / "assets/img/products" / f"{p['slug']}.{ext}"
         if f.exists():
             return f"assets/img/products/{p['slug']}.{ext}", "photo"
     if p["slug"] == "avls":
         return "assets/img/screens/fleet-map.jpg", "screen"
+    for ext in ("jpg", "png", "webp"):
+        f = ROOT / "assets/img/illustrative" / f"{p['slug']}.{ext}"
+        if f.exists():
+            return f"assets/img/illustrative/{p['slug']}.{ext}", "stock"
     return None, None
+
+
+def credits() -> dict:
+    f = ROOT / "assets/img/illustrative/credits.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
 
 
 def product_media(p: dict, big: bool = False) -> str:
     src, kind = product_photo(p)
     if src:
         mark = ('<img class="pm-mark" src="assets/img/logo-dark.png" alt="" width="125" height="40">'
-                if kind == "photo" else "")
+                if kind == "photo" else
+                '<span class="pm-label">Illustrative image</span>' if kind == "stock" else "")
         return (f'<img class="pm-{kind}" src="{src}" alt="{html.escape(p["name"])}" '
                 f'loading="{"eager" if big else "lazy"}">{mark}')
     return (f'<span class="ph" aria-hidden="true">{tiles("tiles ph-tiles")}'
@@ -180,7 +194,7 @@ def header(nav: str) -> str:
     return f"""<a class="skip" href="#main">Skip to content</a>
 <header class="site-header" id="top">
   <div class="wrap bar">
-    <a class="brand" href="index.html" aria-label="Prime Edge home"><img src="assets/img/logo-dark.png" alt="Prime Edge" width="125" height="40"></a>
+    <a class="brand" href="index.html" aria-label="Prime Edge home"><img src="assets/img/logo-light.png" alt="Prime Edge" width="125" height="40"></a>
     <nav class="nav" aria-label="Main">{links}</nav>
     <a class="btn btn-sm btn-primary bar-cta" href="contact.html">Book a demo</a>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="drawer" aria-label="Open menu">{icon("menu")}</button>
@@ -208,7 +222,7 @@ def footer() -> str:
     return f"""<footer class="site-footer">
   <div class="wrap foot-grid">
     <div class="foot-brand">
-      <img src="assets/img/logo-dark.png" alt="Prime Edge" width="125" height="40" loading="lazy">
+      <img src="assets/img/logo-light.png" alt="Prime Edge" width="125" height="40" loading="lazy">
       <p>On-board video, live tracking and fleet intelligence for buses, fleets and smart cities. Designed and supported from Chennai.</p>
     </div>
     {col("Products", prod)}
@@ -221,7 +235,7 @@ def footer() -> str:
     </div>
   </div>
   <div class="wrap foot-base">
-    <span>© <span data-year>2026</span> {COMPANY}</span>
+    <span>© <span data-year>2026</span> {COMPANY} · <a href="credits.html">Image credits</a></span>
     <a href="#top">Back to top {icon("arrow-up")}</a>
   </div>
 </footer>"""
@@ -301,6 +315,13 @@ def render_catalog() -> str:
 </div>"""
 
 
+def render_marquee() -> str:
+    names = [p["name"] for p in CATALOG.PRODUCTS if p["cat"] in ("software", "onboard", "safety", "passenger", "revenue")][:16]
+    items = "".join(f'<span>{esc(n)}</span>' for n in names)
+    return (f'<section class="marquee" aria-hidden="true"><div class="mq-track">'
+            f'<div class="mq-set">{items}</div><div class="mq-set">{items}</div></div></section>')
+
+
 def render_slider() -> str:
     cards = "\n".join(product_card(p, "pcard") for p in CATALOG.PRODUCTS)
     return f'<div class="slider" data-slider><div class="track" tabindex="0" aria-label="Products">{cards}</div></div>'
@@ -332,6 +353,10 @@ def product_body(p: dict) -> str:
     for_ = "".join(f'<span class="chip">{icon("check")}{esc(f)}</span>' for f in p["for"])
     note = f'<p class="note">{icon("check")} {esc(p["note"])}</p>' if p.get("note") else ""
     photo_note = "" if product_photo(p)[0] else '<span class="ph-note">Product photo coming soon</span>'
+    if product_photo(p)[1] == "stock":
+        c = credits().get(p["slug"], {})
+        photo_note = (f'<a class="ph-credit" href="credits.html#{p["slug"]}">Photo: {esc(c.get("artist", "see credits"))}'
+                      f' · {esc(c.get("license", ""))}</a>')
     steps_sec = ("""<section class="sec sec-soft">
   <div class="wrap">
     <div class="sec-head center"><span class="eyebrow">How it works</span><h2 class="h2">From the vehicle to the control room</h2></div>
@@ -427,12 +452,34 @@ def fill(body: str) -> str:
     values = {
         "avls:total": str(c["total"]), "avls:areas": str(c["areas"]), "avls:live": str(c["live"]),
         "avls:explorer": render_avls(), "catalog": render_catalog(), "slider": render_slider(),
-        "products:count": str(len(CATALOG.PRODUCTS)), "contact:options": contact_options(),
+        "products:count": str(len(CATALOG.PRODUCTS)), "marquee": render_marquee(), "contact:options": contact_options(),
         "tiles": tiles(), "tiles:cta": tiles("tiles tiles-cta"),
         "phone": PHONE, "phone:link": PHONE_LINK, "email": EMAIL, "address": ADDRESS, "maps": MAPS,
     }
     body = re.sub(r"\{\{icon:([\w-]+)\}\}", lambda m: icon(m.group(1)), body)
     return re.sub(r"\{\{([\w:]+)\}\}", lambda m: values[m.group(1)], body)
+
+
+def credits_body() -> str:
+    rows = []
+    for p in CATALOG.PRODUCTS:
+        c = credits().get(p["slug"])
+        if not c:
+            continue
+        lic = f'<a href="{html.escape(c["license_url"])}" rel="noopener">{esc(c["license"])}</a>' if c.get("license_url") else esc(c["license"])
+        rows.append(f'<tr id="{p["slug"]}"><td><a href="{product_url(p)}">{esc(p["name"])}</a></td>'
+                    f'<td><a href="{html.escape(c["page"])}" rel="noopener">{esc(c["title"])}</a></td>'
+                    f'<td>{esc(c["artist"]) or "Unknown"}</td><td>{lic}</td><td>{esc(c.get("changes", "Cropped and resized"))}</td></tr>')
+    return f"""<section class="page-hero"><div class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><span>Image credits</span></nav>
+  <span class="eyebrow">Image credits</span><h1 class="h1">Image credits</h1>
+  <p class="lead">Images marked "Illustrative image" show the kind of equipment or where it is used. They are not photographs of Prime Edge products. They are used under the licences below, with thanks to their authors.</p>
+</div></section>
+<section class="sec"><div class="wrap"><div class="table-wrap"><table class="credits">
+<thead><tr><th>Used on</th><th>Image</th><th>Author</th><th>Licence</th><th>Changes</th></tr></thead>
+<tbody>{"".join(rows)}</tbody></table></div>
+<p class="note" style="margin-top:20px">Screenshots of AVLS are Prime Edge's own. Photographs on the home, about and products pages are from Unsplash, used under the Unsplash licence.</p>
+</div></section>"""
 
 
 def redirect_page(target: str) -> str:
@@ -462,6 +509,9 @@ def main() -> None:
         meta = {"title": f"{p['name']} — {p['eyebrow']} | Prime Edge", "description": p["lead"], "nav": "products"}
         (ROOT / name).write_text(shell(meta, product_body(p), name), encoding="utf-8")
         built.append(name)
+    meta = {"title": "Image credits | Prime Edge", "description": "Credits and licences for illustrative images used on the Prime Edge website.", "nav": "none"}
+    (ROOT / "credits.html").write_text(shell(meta, credits_body(), "credits.html"), encoding="utf-8")
+    built.append("credits.html")
     for old, new in REDIRECTS.items():
         if old in built:
             continue
