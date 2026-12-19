@@ -325,12 +325,19 @@ def product_body(p: dict) -> str:
     hl = "".join(f"<li>{esc(h)}</li>" for h in p["highlights"])
     feats = "".join(f'<div class="card feature reveal"><span class="tile-ico">{icon(ic)}</span><h3>{esc(t)}</h3><p>{esc(d)}</p></div>'
                     for ic, t, d in p["features"])
+    grid = "grid-2" if len(p["features"]) in (2, 4) else "grid-3"
     steps = "".join(f'<div class="step reveal"><span class="tile-ico">{icon(ic)}</span><span class="kicker">{n:02d} · {esc(t)}</span><p>{esc(d)}</p></div>'
                     for n, (ic, t, d) in enumerate(p["steps"], 1))
     works = "".join(product_card(BY_SLUG[s], "pcard pcard-sm") for s in p["works"] if s in BY_SLUG)
     for_ = "".join(f'<span class="chip">{icon("check")}{esc(f)}</span>' for f in p["for"])
     note = f'<p class="note">{icon("check")} {esc(p["note"])}</p>' if p.get("note") else ""
     photo_note = "" if product_photo(p)[0] else '<span class="ph-note">Product photo coming soon</span>'
+    steps_sec = ("""<section class="sec sec-soft">
+  <div class="wrap">
+    <div class="sec-head center"><span class="eyebrow">How it works</span><h2 class="h2">From the vehicle to the control room</h2></div>
+    <div class="steps">""" + steps + """</div>
+  </div>
+</section>""") if p["steps"] else ""
     return f"""<section class="p-hero">
   <div class="wrap">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><a href="products.html">Products</a><span>/</span><a href="products.html?cat={p['cat']}">{esc(cat)}</a></nav>
@@ -356,16 +363,11 @@ def product_body(p: dict) -> str:
 <section class="sec">
   <div class="wrap">
     <div class="sec-head"><span class="eyebrow">Key features</span><h2 class="h2">{esc(" ".join(p['h1']))}</h2></div>
-    <div class="grid-3">{feats}</div>
+    <div class="{grid}">{feats}</div>
   </div>
 </section>
 
-<section class="sec sec-soft">
-  <div class="wrap">
-    <div class="sec-head center"><span class="eyebrow">How it works</span><h2 class="h2">From the vehicle to the control room</h2></div>
-    <div class="steps">{steps}</div>
-  </div>
-</section>
+{steps_sec}
 
 <section class="sec">
   <div class="wrap">
