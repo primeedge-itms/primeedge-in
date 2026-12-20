@@ -702,3 +702,53 @@ PRODUCTS += [
 
 _ORDER = ["software", "onboard", "safety", "cameras", "passenger", "cabin", "revenue", "driver", "rail"]
 CATEGORIES.sort(key=lambda c: _ORDER.index(c[0]))
+
+# --------------------------------------------------------------------------- marketing taglines
+TAGLINES = {
+    "avls": "Command every bus in your city from a single screen.",
+    "mnvr": "The black box that sees, tracks and reports, every second of every trip.",
+    "ais140": "Compliant tracking, with the proof one click away.",
+    "adas": "An extra pair of eyes on the road that never looks away.",
+    "dms": "Catches fatigue before fatigue catches your driver.",
+    "surround-360": "A bird's-eye view that turns tight turns into easy ones.",
+    "afc": "Every fare collected. Every rupee counted.",
+    "people-counter": "Know who boards, and where. Plan with facts, not guesses.",
+    "led-destination-board": "Your route, readable from across the street.",
+    "stop-display": "Turn waiting into knowing.",
+    "monitor-10": "Next stop, always in sight.",
+    "monitor-7": "Everything the driver needs, within arm's reach.",
+    "cluster": "The driver's dashboard, reimagined in digital.",
+    "wifi-box": "Live video from every bus, wherever the road goes.",
+    "panic-button": "One press. Help is on its way.",
+    "alcohol-sensor": "Make sure every trip starts sober.",
+    "tpms": "Catch the puncture before it catches you.",
+    "hooter": "When it matters, everyone hears it.",
+    "blind-spot-detection": "Sees the cyclist your mirrors miss.",
+    "moving-off-alert": "Look before you leave, automatically.",
+    "adas-dms": "Road and driver, watched by one smart unit.",
+    "camera-monitor-system": "Mirrors show you some. Cameras show you more.",
+    "driver-seat-alert": "A wake-up call the driver feels and passengers don't.",
+    "avas": "Silent buses, safely heard.",
+    "reverse-parking-sensor": "Beep before the bump.",
+    "reverse-parking-camera": "See behind. Be warned. Reverse with confidence.",
+    "reverse-camera": "Eyes in the back of every bus.",
+    "surveillance-camera": "Every seat, every door, on record.",
+    "ip-camera": "Clear evidence, streamed live.",
+    "pis-controller": "One brain for every board, screen and speaker.",
+    "led-sign-board": "Keep every passenger in the loop.",
+    "berth-display": "Find your berth in seconds, even at midnight.",
+    "speaker": "Every announcement, heard in every seat.",
+    "microphone": "Speak once. Reach the whole bus and the control room.",
+    "smart-control-panel": "A wall of switches, replaced by one touchscreen.",
+    "led-roof-lights": "Bright cabins. Low power. Long life.",
+    "cabin-lamp": "Light the work, not the windscreen.",
+    "bus-stop-lamp": "Stop requested, and never missed.",
+    "beacon-light": "Impossible to ignore.",
+    "charging-points": "Every passenger arrives fully charged.",
+    "emergency-talk-back": "In an emergency, a calm voice is one button away.",
+    "rail-pa-pis": "Every coach, every station, every announcement in sync.",
+    "variable-message-display": "The right message, the moment it matters.",
+    "network-led-display": "Instant alerts everyone can see.",
+}
+for _p in PRODUCTS:
+    _p["tagline"] = TAGLINES[_p["slug"]]

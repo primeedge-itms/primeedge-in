@@ -921,3 +921,18 @@ a.solution-card:hover { border-color: rgba(47,176,234,.5); box-shadow: 0 30px 60
   .h1 { font-size: clamp(2.2rem, 10vw, 2.7rem); letter-spacing: -.04em; }
   .h2 { font-size: clamp(1.9rem, 8vw, 2.3rem); }
 }
+
+/* marketing taglines */
+.pc-tagline {
+  font-size: 16.5px; font-weight: 650; line-height: 1.32; letter-spacing: -.015em;
+  color: var(--navy); margin-top: -2px;
+}
+.pcard .pc-tagline { background: linear-gradient(100deg, var(--navy), color-mix(in srgb, var(--c, #1f7fb8) 70%, var(--blue))); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.pcard .pc-text { -webkit-line-clamp: 2; }
+.pcard-sm .pc-tagline { font-size: 15px; }
+.pcard-sm .pc-text { display: none; }
+.p-tagline {
+  font-size: clamp(1.35rem, 2.4vw, 1.85rem); font-weight: 700; line-height: 1.2; letter-spacing: -.03em;
+  background: var(--grad-light); -webkit-background-clip: text; background-clip: text; color: transparent;
+  max-width: 24ch;
+}

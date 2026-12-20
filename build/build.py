@@ -33,7 +33,7 @@ PHONE_LINK = "+914442769950"
 EMAIL = "info@primeedge.in"
 ADDRESS = "No. 36, 4th Floor, GRR Business Centre, Vaidhyaraman Street, T. Nagar, Chennai – 600 017"
 MAPS = "https://www.google.com/maps/search/?api=1&query=GRR+Business+Centre+Vaidhyaraman+Street+T+Nagar+Chennai"
-VERSION = "4"  # raise after changing CSS or JS so browsers fetch the new files
+VERSION = "5"  # raise after changing CSS or JS so browsers fetch the new files
 
 NAV = [
     ("home", "index.html", "Home"),
@@ -118,11 +118,12 @@ def doc_panel(p: dict) -> str:
 
 def product_card(p: dict, cls: str = "pcard") -> str:
     return f"""<a class="{cls}" href="{product_url(p)}" data-cat="{p['cat']}" data-name="{html.escape(p['name'].lower())}"
-   data-text="{html.escape((p['name'] + ' ' + p['short'] + ' ' + p['eyebrow'] + ' ' + p['lead']).lower())}">
+   data-text="{html.escape((p['name'] + ' ' + p['short'] + ' ' + p['eyebrow'] + ' ' + p['tagline'] + ' ' + p['lead']).lower())}">
   <span class="pc-img">{product_media(p)}</span>
   <span class="pc-body">
     <span class="tag-cat">{esc(CAT_NAME[p['cat']])}</span>
     <h3>{esc(p['name'])}</h3>
+    <span class="pc-tagline">{esc(p['tagline'])}</span>
     <span class="pc-text">{esc(p['lead'])}</span>
   </span>
   <span class="pc-go" aria-hidden="true">{icon("arrow-ur")}</span>
@@ -374,6 +375,7 @@ def product_body(p: dict) -> str:
         <span class="tag-cat">{esc(cat)}</span>
         <h1 class="h1">{esc(p['name'])}</h1>
         <p class="p-eyebrow">{esc(p['eyebrow'])}</p>
+        <p class="p-tagline">{esc(p['tagline'])}</p>
         <p class="lead">{esc(p['lead'])}</p>
         <ul class="ticks">{hl}</ul>
         <div class="btns"><a class="btn btn-primary" href="contact.html?about={p['slug']}">Get a quote {icon("arrow")}</a><a class="btn btn-line" href="#downloads">{icon("download")} Commercial document</a></div>
@@ -508,7 +510,7 @@ def main() -> None:
         if "page" in p:
             continue
         name = product_url(p)
-        meta = {"title": f"{p['name']} — {p['eyebrow']} | Prime Edge", "description": p["lead"], "nav": "products"}
+        meta = {"title": f"{p['name']} — {p['eyebrow']} | Prime Edge", "description": p["tagline"] + " " + p["lead"], "nav": "products"}
         (ROOT / name).write_text(shell(meta, product_body(p), name), encoding="utf-8")
         built.append(name)
     meta = {"title": "Image credits | Prime Edge", "description": "Credits and licences for illustrative images used on the Prime Edge website.", "nav": "none"}
