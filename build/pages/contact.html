@@ -1,43 +1,30 @@
 <!--
-title: Contact Prime Edge — Talk to our team in Chennai
-description: Contact Prime Edge Info Solutions in T. Nagar, Chennai for fleet management, on-board video, ADAS, driver monitoring and smart city transport systems.
+title: Contact Prime Edge — Chennai
+description: Contact Prime Edge Info Solutions in T. Nagar, Chennai, about transport technology for buses, fleets and smart cities.
 nav: contact
 -->
-<section class="page-hero">
-  {{tiles}}
-  <div class="wrap">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><span>Contact</span></nav>
-    <span class="eyebrow">Contact</span>
-    <h1 class="h1">Let's talk about your fleet</h1>
-    <p class="lead">Tell us about your fleet, your city or your vehicle programme. Our team will get back to you shortly.</p>
-  </div>
-</section>
-
-<section class="sec">
-  <div class="wrap contact">
-    <div class="c-list">
-      <div class="card c-item reveal"><span class="tile-ico">{{icon:pin}}</span><div><b>Visit us</b><span>{{address}}</span><br><a class="link" href="{{maps}}" target="_blank" rel="noopener">Open in Google Maps {{icon:arrow}}</a></div></div>
-      <div class="card c-item reveal"><span class="tile-ico">{{icon:phone}}</span><div><b>Call us</b><a href="tel:{{phone:link}}">{{phone}}</a></div></div>
-      <div class="card c-item reveal"><span class="tile-ico">{{icon:mail}}</span><div><b>Write to us</b><a href="mailto:{{email}}">{{email}}</a></div></div>
-      <div class="card c-item reveal"><span class="tile-ico">{{icon:briefcase}}</span><div><b>Careers</b><span>Send your CV to <a href="mailto:{{email}}?subject=Careers%20at%20Prime%20Edge">{{email}}</a></span></div></div>
+<section class="hero wrap" aria-labelledby="hero-title">
+  <div class="hero-intro">
+    <div>
+      <p class="eyebrow"><span class="small-roof" aria-hidden="true"></span>Contact</p>
+      <h1 id="hero-title">Let's talk.</h1>
     </div>
-
-    <form class="card form reveal" data-mailto="{{email}}" novalidate>
-      <h2>Send us a message</h2>
-      <div class="f-row">
-        <div class="field"><label for="f-name">Your name *</label><input id="f-name" name="name" autocomplete="name" required></div>
-        <div class="field"><label for="f-company">Company / organisation</label><input id="f-company" name="company" autocomplete="organization"></div>
+    <div class="hero-note">
+      <p>Tell us about your fleet, your city or your vehicle programme. Call, email, or use the form below.</p>
+      <a href="tel:{{phone:link}}" class="text-action">Call {{phone}} {{arrow}}</a>
+    </div>
+  </div>
+  <div class="hero-photo hero-photo-short">
+    <img src="assets/img/photos/city-aerial.jpg" width="1200" height="1800" alt="Aerial view of a wide Chennai road lined with trees and buildings" fetchpriority="high">
+    <div class="hero-property">
+      <div>
+        <span class="property-kicker">Visit us</span>
+        <h2>GRR Business Centre</h2>
+        <p>{{svg:pin}} T. Nagar, Chennai</p>
       </div>
-      <div class="f-row">
-        <div class="field"><label for="f-email">Email *</label><input id="f-email" name="email" type="email" autocomplete="email" required></div>
-        <div class="field"><label for="f-phone">Phone</label><input id="f-phone" name="phone" type="tel" autocomplete="tel"></div>
-      </div>
-      <div class="field"><label for="f-topic">I'm interested in</label>
-        <select id="f-topic" name="topic">{{contact:options}}</select>
-      </div>
-      <div class="field"><label for="f-msg">Message *</label><textarea id="f-msg" name="message" required></textarea></div>
-      <div class="btns"><button class="btn btn-primary" type="submit">Send message {{icon:send}}</button></div>
-      <p class="note">{{icon:mail}} This opens your email app with the message ready to send to {{email}}.</p>
-    </form>
+      <a class="photo-action" href="{{maps}}" target="_blank" rel="noopener" aria-label="Open our address in Google Maps">{{diag}}</a>
+    </div>
   </div>
 </section>
+
+{{contact}}
