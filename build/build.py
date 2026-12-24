@@ -3,12 +3,22 @@
 
 Each file in build/pages/ holds the <main> content of one page, with a small
 comment block on top (title, description, nav). This script wraps it in the
-shared <head>, header and footer, fills in the {{tokens}}, and writes the
-finished pages to the repository root, where GitHub Pages serves them.
+shared <head>, header, footer and icon library, fills in the {{tokens}}, and
+writes the finished pages to the repository root, where GitHub Pages serves
+them.
 
     python3 build/build.py
 
 Python 3.8+, no packages. Never edit the root .html files by hand.
+
+Tokens a page can use:
+    {{home}}        "" on the home page, "index.html" elsewhere (for #links)
+    {{phone}} {{phone:link}} {{email}} {{address}} {{maps}}
+    {{arrow}} {{diag}} {{svg:name}}   icons from SYMBOLS
+    {{solutions}}   the solution cards (home page), from SOLUTIONS below
+    {{contact}}     the contact section with the enquiry form
+
+The look comes from the Nookwell template (MIT); see licenses/.
 """
 from __future__ import annotations
 
@@ -16,10 +26,6 @@ import html
 import json
 import re
 from pathlib import Path
-
-from icons import ICONS
-import avls_modules as AVLS
-import catalog as CATALOG
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGES = Path(__file__).resolve().parent / "pages"
@@ -33,220 +39,296 @@ PHONE_LINK = "+914442769950"
 EMAIL = "info@primeedge.in"
 ADDRESS = "No. 36, 4th Floor, GRR Business Centre, Vaidhyaraman Street, T. Nagar, Chennai – 600 017"
 MAPS = "https://www.google.com/maps/search/?api=1&query=GRR+Business+Centre+Vaidhyaraman+Street+T+Nagar+Chennai"
-VERSION = "5"  # raise after changing CSS or JS so browsers fetch the new files
+VERSION = "2"  # raise after changing CSS or JS so browsers fetch the new files
 
+# (key, link, label) in the header. Links starting with "#" point into the home page.
 NAV = [
-    ("home", "index.html", "Home"),
-    ("solutions", "solutions.html", "Solutions"),
-    ("products", "products.html", "Products"),
-    ("avls", "avls.html", "AVLS Platform"),
+    ("solutions", "#solutions", "Solutions"),
+    ("sectors", "#sectors", "Who we serve"),
+    ("approach", "#approach", "How we work"),
     ("about", "about.html", "About"),
-    ("contact", "contact.html", "Contact"),
+]
+MENU = NAV + [("careers", "about.html#careers", "Careers"), ("contact", "contact.html", "Contact")]
+
+SECTORS = {
+    "transit": ("Public transport", "Safer, more punctual services"),
+    "logistics": ("Logistics", "Know where every vehicle is"),
+    "cities": ("Smart cities", "A live picture of the network"),
+    "makers": ("Vehicle makers", "Electronics fitted at the factory"),
+}
+KINDS = {"vehicle": "On the vehicle", "control": "In the control room"}
+
+# The solution cards on the home page and the details shown when one is opened.
+# General descriptions only: no specifications, certifications or client names.
+SOLUTIONS = [
+    {
+        "key": "tracking", "title": "Live tracking", "kind": "vehicle",
+        "sectors": ["transit", "logistics", "cities", "makers"],
+        "image": "tracking.jpg", "w": 1200, "h": 800,
+        "alt": "A phone on a car dashboard showing a live route map",
+        "summary": "Every vehicle on one live map.",
+        "points": [("pin", "Live location"), ("clock", "Trip history"), ("bell", "Alerts")],
+        "description": "Each vehicle reports where it is and how it is moving. Your control room sees "
+                       "the whole fleet on one live map, is told when something needs attention, and can "
+                       "look back over any trip.",
+    },
+    {
+        "key": "video", "title": "On-board video", "kind": "vehicle",
+        "sectors": ["transit", "logistics"],
+        "image": "city-night.jpg", "w": 1200, "h": 1500,
+        "alt": "A city road at night lit by street lights and tall buildings",
+        "summary": "Cameras on board, viewed live or later.",
+        "points": [("camera", "Inside and out"), ("record", "Recorded"), ("screen", "Live view")],
+        "description": "Cameras on the vehicle record every trip on board. Staff can watch them live from "
+                       "the control room, or find the footage later when something needs checking.",
+    },
+    {
+        "key": "safety", "title": "Driver safety", "kind": "vehicle",
+        "sectors": ["transit", "logistics"],
+        "image": "driver-night.jpg", "w": 2000, "h": 1331,
+        "alt": "A driver's hand on the steering wheel at night, with the dashboard screens lit",
+        "summary": "Alerts that help drivers stay safe.",
+        "points": [("eye", "Attention"), ("user", "Coaching"), ("shield", "Event reports")],
+        "description": "In-cab alerts help drivers stay attentive through long shifts. Safety events are "
+                       "reported back, so teams can coach drivers and improve over time.",
+    },
+    {
+        "key": "control", "title": "Control room", "kind": "control",
+        "sectors": ["transit", "cities"],
+        "image": "monitors.jpg", "w": 1200, "h": 1600,
+        "alt": "A dark control room with a wall of monitors",
+        "summary": "Vehicles, video and alerts on one screen.",
+        "points": [("screen", "One view"), ("bell", "All alerts"), ("users", "Team access")],
+        "description": "Software that brings vehicles, video and alerts together, so operators can see what "
+                       "is happening across the network and act quickly.",
+    },
+    {
+        "key": "insight", "title": "Fleet insight", "kind": "control",
+        "sectors": ["transit", "logistics", "cities"],
+        "image": "truck.jpg", "w": 2000, "h": 1333,
+        "alt": "A lorry on an open highway at dusk",
+        "summary": "Clear reports for better decisions.",
+        "points": [("chart", "Reports"), ("clock", "Punctuality"), ("tool", "Maintenance")],
+        "description": "Clear reports on how vehicles and services perform, so managers can plan routes, "
+                       "schedules and maintenance with confidence.",
+    },
+    {
+        "key": "electronics", "title": "Custom electronics", "kind": "vehicle",
+        "sectors": ["makers", "transit"],
+        "image": "circuit.jpg", "w": 2000, "h": 1333,
+        "alt": "Close-up of a circuit board with its components",
+        "summary": "Our own hardware, made to fit.",
+        "points": [("chip", "In-house"), ("layers", "Full stack"), ("tool", "Made to fit")],
+        "description": "We design our own electronics and firmware in Chennai, so a product can be shaped "
+                       "around a vehicle maker's or operator's needs instead of forcing a fit.",
+    },
 ]
 
-# --------------------------------------------------------------------------- products
-CAT_NAME = dict(CATALOG.CATEGORIES)
-BY_SLUG = {p["slug"]: p for p in CATALOG.PRODUCTS}
-
-
-def product_url(p: dict) -> str:
-    return p.get("page", p["slug"] + ".html")
-
-
-def product_photo(p: dict):
-    """Image for a product, best first:
-    1. assets/img/products/<slug>.*      Prime Edge's own photo (gets the logo mark)
-    2. the AVLS screen, for the platform
-    3. assets/img/illustrative/<slug>.*  licensed photo of the kind of equipment (labelled, credited)
-    """
-    for ext in ("jpg", "png", "webp"):
-        f = ROOT / "assets/img/products" / f"{p['slug']}.{ext}"
-        if f.exists():
-            return f"assets/img/products/{p['slug']}.{ext}", "photo"
-    if p["slug"] == "avls":
-        return "assets/img/screens/fleet-map.jpg", "screen"
-    for ext in ("jpg", "png", "webp"):
-        f = ROOT / "assets/img/illustrative" / f"{p['slug']}.{ext}"
-        if f.exists():
-            return f"assets/img/illustrative/{p['slug']}.{ext}", "stock"
-    return None, None
-
-
-def credits() -> dict:
-    f = ROOT / "assets/img/illustrative/credits.json"
-    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
-
-
-def product_media(p: dict, big: bool = False) -> str:
-    src, kind = product_photo(p)
-    if src:
-        mark = ('<img class="pm-mark" src="assets/img/logo-dark.png" alt="" width="125" height="40">'
-                if kind == "photo" else
-                '<span class="pm-label">Illustrative image</span>' if kind == "stock" else "")
-        return (f'<img class="pm-{kind}" src="{src}" alt="{html.escape(p["name"])}" '
-                f'loading="{"eager" if big else "lazy"}">{mark}')
-    return (f'<span class="ph" aria-hidden="true">{tiles("tiles ph-tiles")}'
-            f'<span class="ph-ico">{icon(p["icon"])}</span></span>')
-
-
-def product_doc(p: dict):
-    """The product's commercial document, assets/docs/<slug>.pdf, with its size, if it has been added."""
-    f = ROOT / "assets/docs" / f"{p['slug']}.pdf"
-    if not f.exists():
-        return None, None
-    kb = f.stat().st_size / 1024
-    return f"assets/docs/{p['slug']}.pdf", (f"{kb / 1024:.1f} MB" if kb > 1024 else f"{kb:.0f} KB")
-
-
-def doc_panel(p: dict) -> str:
-    href, size = product_doc(p)
-    title = f"{esc(p['name'])}: commercial document"
-    if href:
-        action = (f'<a class="btn btn-primary" href="{href}" download="Prime-Edge-{p["slug"]}.pdf">'
-                  f'{icon("download")} Download PDF</a>')
-        meta = f"PDF · {size}"
-    else:
-        action = (f'<a class="btn btn-line" href="contact.html?about={p["slug"]}&amp;doc=1">'
-                  f'{icon("mail")} Request by email</a>')
-        meta = "PDF · Available soon"
-    return f"""<div class="doc reveal" id="downloads">
-      <span class="doc-ico">{icon("file")}<em>PDF</em></span>
-      <div class="doc-txt"><b>{title}</b><span>Product overview, features and commercial details. {meta}</span></div>
-      {action}
-    </div>"""
-
-
-def product_card(p: dict, cls: str = "pcard") -> str:
-    return f"""<a class="{cls}" href="{product_url(p)}" data-cat="{p['cat']}" data-name="{html.escape(p['name'].lower())}"
-   data-text="{html.escape((p['name'] + ' ' + p['short'] + ' ' + p['eyebrow'] + ' ' + p['tagline'] + ' ' + p['lead']).lower())}">
-  <span class="pc-img">{product_media(p)}</span>
-  <span class="pc-body">
-    <span class="tag-cat">{esc(CAT_NAME[p['cat']])}</span>
-    <h3>{esc(p['name'])}</h3>
-    <span class="pc-tagline">{esc(p['tagline'])}</span>
-    <span class="pc-text">{esc(p['lead'])}</span>
-  </span>
-  <span class="pc-go" aria-hidden="true">{icon("arrow-ur")}</span>
-</a>"""
-
-
-# Addresses from the original primeedge.in site and the 2026 redesign, sent to
-# the closest page of this site so old links and search results keep working.
+# Addresses of the original primeedge.in site, sent to the closest new page
+# so old links and search results keep working when the domain moves here.
 REDIRECTS = {
-    # original site
     "about-us.html": "about.html", "our-philosophy.html": "about.html", "our-team.html": "about.html",
-    "services.html": "about.html#services", "prime-edge-advantage.html": "about.html#advantage",
-    "clients.html": "about.html", "careers.html": "about.html#careers",
-    "consultation.html": "contact.html", "reachus.html": "contact.html",
-    "prime-edge-its.html": "solutions.html#smart-city",
-    "intelligent-transportation-system.html": "solutions.html#smart-city",
-    "customization-solutions.html": "solutions.html",
-    "fleet-management-systems.html": "solutions.html#fleet",
-    "logistics-management-system.html": "solutions.html#fleet",
-    "public-transport-management-system.html": "solutions.html#public-transport",
-    "school-transport-management-systems.html": "solutions.html#school",
-    "surveillance-and-monitoring.html": "solutions.html#surveillance",
-    "vehicle-tracking-system.html": "ais140.html",
-    "long-range-surveillance-camera.html": "mnvr.html",
-    "automatic-fare-collection-systems.html": "afc.html",
-    "onboard-wifi.html": "wifi-box.html",
-    "passenger-counting-systems.html": "people-counter.html",
-    "passenger-infotainment-system.html": "monitor-10.html",
-    "tyre-pressure-monitoring-system.html": "tpms.html",
-    # 2026 redesign
-    "vision.html": "products.html?cat=safety",
+    "services.html": "index.html#solutions", "prime-edge-advantage.html": "about.html", "clients.html": "about.html",
+    "careers.html": "about.html#careers", "consultation.html": "contact.html", "reachus.html": "contact.html",
+    "prime-edge-its.html": "index.html", "intelligent-transportation-system.html": "index.html#solutions",
+    "customization-solutions.html": "index.html#solutions", "fleet-management-systems.html": "index.html#solutions",
+    "logistics-management-system.html": "index.html#solutions",
+    "public-transport-management-system.html": "index.html#solutions",
+    "school-transport-management-systems.html": "index.html#solutions",
+    "surveillance-and-monitoring.html": "index.html#solutions", "vehicle-tracking-system.html": "index.html#solutions",
+    "long-range-surveillance-camera.html": "index.html#solutions",
+    "automatic-fare-collection-systems.html": "index.html#solutions", "onboard-wifi.html": "index.html#solutions",
+    "passenger-counting-systems.html": "index.html#solutions",
+    "passenger-infotainment-system.html": "index.html#solutions",
+    "tyre-pressure-monitoring-system.html": "index.html#solutions",
 }
 
-
-# --------------------------------------------------------------------------- helpers
-def icon(name: str, cls: str = "i") -> str:
-    return (f'<svg class="{cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
-            f'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-            f'{ICONS[name]}</svg>')
-
-
-def tiles(cls: str = "tiles") -> str:
-    """The brand motif: the blue tile chevron from the Prime Edge logo, as a field of squares."""
-    out = []
-    cols, rows = 16, 11
-    for r in range(rows):
-        for c in range(cols):
-            # strongest along a diagonal band, fading out like the logo's tiles
-            d = abs((c - r * 0.9) - 6.5)
-            o = max(0.0, 1 - d / 6.5) * (0.35 + 0.65 * c / cols)
-            if o < 0.06:
-                continue
-            x, y = c * 26 + r * 7, r * 26
-            # --d staggers the slow twinkle so it travels across the field as a wave
-            out.append(f'<rect x="{x}" y="{y}" width="18" height="18" rx="3" opacity="{o:.2f}" '
-                       f'style="--d:{-(c * 0.32 + r * 0.18):.2f}s"/>')
-    return (f'<svg class="{cls}" viewBox="0 0 500 290" aria-hidden="true" focusable="false">'
-            f'<g transform="skewX(-14)">{"".join(out)}</g></svg>')
+# Line icons, 24 x 24, drawn with the current text colour.
+SYMBOLS = {
+    "arrow": '<path d="M4 12h15m-6-6 6 6-6 6"/>',
+    "diagonal": '<path d="M6 18 18 6M6 6h12v12"/>',
+    "pin": '<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+    "close": '<path d="m6 6 12 12M18 6 6 18"/>',
+    "check": '<path d="m5 12 4 4L19 6"/>',
+    "chevron": '<path d="m6 9 6 6 6-6"/>',
+    "mail": '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>',
+    "phone": '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>',
+    "clock": '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    "bell": '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+    "camera": '<rect x="3" y="7" width="13" height="10" rx="2.5"/><path d="m16 11 5-3v8l-5-3"/>',
+    "record": '<rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="12" cy="12" r="3"/>',
+    "screen": '<rect x="3" y="4" width="18" height="12" rx="2.5"/><path d="M8 20h8m-4-4v4"/>',
+    "eye": '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>',
+    "user": '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
+    "users": '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2A6.5 6.5 0 0 1 21.5 20"/>',
+    "shield": '<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6Z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/>',
+    "chart": '<path d="M4 4v16h16"/><path d="m7.5 15 3.5-4 3 2.5 5-6.5"/>',
+    "tool": '<path d="M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.5-7.5a4 4 0 0 0-2-2Z"/><path d="M14.5 6.5 17 4l3 3-2.5 2.5"/>',
+    "chip": '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9.5 9.5h5v5h-5ZM9 2.5V6m6-3.5V6M9 18v3.5m6-3.5v3.5M2.5 9H6m-3.5 6H6m12-6h3.5M18 15h3.5"/>',
+    "layers": '<path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 12.5 9 5 9-5M3 16.5l9 5 9-5"/>',
+}
 
 
 def esc(s: str) -> str:
     return html.escape(s, quote=False)
 
 
-# --------------------------------------------------------------------------- page parts
-def header(nav: str) -> str:
+def attr(s: str) -> str:
+    return html.escape(s, quote=True)
+
+
+def svg(name: str, cls: str = "") -> str:
+    c = f' class="{cls}"' if cls else ""
+    return f'<svg{c}><use href="#{name}"/></svg>'
+
+
+ARROW = svg("arrow", "arrow")
+DIAG = svg("diagonal", "arrow")
+
+
+def link_for(href: str, page: str) -> str:
+    """Home-page anchors stay in-page on the home page and point to index.html elsewhere."""
+    if href.startswith("#") and page != "index.html":
+        return "index.html" + href
+    return href
+
+
+def svg_library() -> str:
+    syms = "".join(f'<symbol id="{k}" viewBox="0 0 24 24">{v}</symbol>' for k, v in SYMBOLS.items())
+    return f'<svg class="svg-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>{syms}</defs></svg>'
+
+
+def header(nav: str, page: str) -> str:
     cur = ' aria-current="page"'
-    links = "".join(
-        f'<a href="{href}"{cur if key == nav else ""}>{label}</a>'
-        for key, href, label in NAV if key != "home")
-    return f"""<a class="skip" href="#main">Skip to content</a>
-<header class="site-header" id="top">
-  <div class="wrap bar">
-    <a class="brand" href="index.html" aria-label="Prime Edge home"><img src="assets/img/logo-light.png" alt="Prime Edge" width="125" height="40"></a>
-    <nav class="nav" aria-label="Main">{links}</nav>
-    <a class="btn btn-sm btn-primary bar-cta" href="contact.html">Book a demo</a>
-    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="drawer" aria-label="Open menu">{icon("menu")}</button>
-  </div>
-  <div class="drawer" id="drawer" hidden>
-    <nav aria-label="Mobile">{"".join(f'<a href="{h}">{l}</a>' for _, h, l in NAV)}</nav>
-    <a class="btn btn-primary" href="contact.html">Book a demo</a>
-  </div>
-</header>"""
-
-
-def footer() -> str:
-    prod = [("avls.html", "AVLS platform"), ("mnvr.html", "MNVR on-board unit"),
-            ("adas.html", "ADAS camera"), ("dms.html", "Driver monitoring"), ("products.html", "All products")]
-    sol = [("solutions.html#smart-city", "Smart City & ITMS"), ("solutions.html#bus-oem", "Bus manufacturers"),
-           ("solutions.html#public-transport", "Public transport"), ("solutions.html#school", "School transport"),
-           ("solutions.html#fleet", "Fleet & logistics")]
-    co = [("about.html", "About us"), ("about.html#advantage", "Why Prime Edge"),
-          ("about.html#careers", "Careers"), ("contact.html", "Contact")]
-
-    def col(title, items):
-        links = "".join(f'<a href="{h}">{t}</a>' for h, t in items)
-        return f"<div><h4>{title}</h4>{links}</div>"
-
-    return f"""<footer class="site-footer">
-  <div class="wrap foot-grid">
-    <div class="foot-brand">
-      <img src="assets/img/logo-light.png" alt="Prime Edge" width="125" height="40" loading="lazy">
-      <p>On-board video, live tracking and fleet intelligence for buses, fleets and smart cities. Designed and supported from Chennai.</p>
-    </div>
-    {col("Products", prod)}
-    {col("Solutions", sol)}
-    {col("Company", co)}
-    <div class="foot-contact"><h4>Talk to us</h4>
-      <a href="tel:{PHONE_LINK}">{icon("phone")}{PHONE}</a>
-      <a href="mailto:{EMAIL}">{icon("mail")}{EMAIL}</a>
-      <a href="{MAPS}" target="_blank" rel="noopener">{icon("pin")}T. Nagar, Chennai</a>
+    links = "".join(f'<a href="{link_for(h, page)}"{cur if k == nav else ""}>{l}</a>' for k, h, l in NAV)
+    menu = "".join(f'<a href="{link_for(h, page)}">{l} {DIAG}</a>' for _, h, l in MENU)
+    home = "#top" if page == "index.html" else "index.html"
+    return f"""<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header" id="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="{home}" aria-label="Prime Edge home"><img src="assets/img/logo.svg" width="179" height="30" alt="Prime Edge"></a>
+    <nav class="primary-nav" aria-label="Main navigation">{links}</nav>
+    <div class="header-actions">
+      <a class="button button-small button-outline" href="contact.html">Let's talk {DIAG}</a><button type="button" id="menu-toggle" class="menu-toggle" hidden aria-controls="mobile-menu" aria-expanded="false" aria-label="Open navigation"><span class="menu-stroke"></span><span class="menu-stroke"></span><span class="menu-stroke"></span><span class="menu-stroke"></span></button>
     </div>
   </div>
-  <div class="wrap foot-base">
-    <span>© <span data-year>2026</span> {COMPANY} · <a href="credits.html">Image credits</a></span>
-    <a href="#top">Back to top {icon("arrow-up")}</a>
+</header>
+<div class="mobile-menu" id="mobile-menu" hidden role="dialog" aria-modal="true" aria-label="Navigation">
+  <div class="menu-scroll" id="menu-scroll">
+    <div class="menu-content wrap">
+      <p class="menu-intro">Moving cities, safely forward.</p>
+      <nav aria-label="Mobile navigation">{menu}</nav>
+      <p class="menu-footnote"><a href="tel:{PHONE_LINK}">{PHONE}</a><br><a href="mailto:{EMAIL}">{EMAIL}</a></p>
+    </div>
+  </div>
+</div>"""
+
+
+def footer(page: str) -> str:
+    top = "#top" if page == "index.html" else "#main"
+    home = "#top" if page == "index.html" else "index.html"
+    nav = "".join(f'<a href="{link_for(h, page)}">{l}</a>' for _, h, l in MENU)
+    return f"""<footer id="site-footer" class="site-footer">
+  <div class="wrap">
+    <div class="footer-main">
+      <div>
+        <a class="brand" href="{home}" aria-label="Prime Edge home"><img src="assets/img/logo.svg" width="179" height="30" alt="Prime Edge" loading="lazy"></a>
+        <p>Transport technology, engineered in Chennai.</p>
+      </div>
+      <nav aria-label="Footer navigation">{nav}</nav>
+      <a class="back-top" href="{top}" aria-label="Back to top">{ARROW}</a>
+    </div>
+    <div class="footer-contact">
+      <a href="tel:{PHONE_LINK}">{svg("phone")}{PHONE}</a><a href="mailto:{EMAIL}">{svg("mail")}{EMAIL}</a><a href="{MAPS}" target="_blank" rel="noopener">{svg("pin")}{esc(ADDRESS)}</a>
+    </div>
+    <div class="footer-meta">
+      <span>© <span data-year>2026</span> {COMPANY}. All rights reserved.</span><span><a href="licenses/NOTICES.txt">Credits</a> · <a href="sitemap.xml">Sitemap</a></span>
+    </div>
   </div>
 </footer>"""
 
 
+def solution_cards() -> str:
+    out = []
+    for i, s in enumerate(SOLUTIONS, 1):
+        k, t = s["key"], s["title"]
+        specs = "".join(f"<li>{svg(ic)}{esc(txt)}</li>" for ic, txt in s["points"])
+        out.append(f"""<article class="property-card" data-type="{s['kind']}" data-area="{' '.join(s['sectors'])}">
+  <div class="property-image"><a href="#contact" data-property="{k}" aria-label="More about {attr(t.lower())}"><img src="assets/img/photos/{s['image']}" width="{s['w']}" height="{s['h']}" alt="{attr(s['alt'])}" loading="lazy"></a><span class="listing-badge">{KINDS[s['kind']]}</span></div>
+  <div class="property-top"><h3><a href="#contact" data-property="{k}">{esc(t)}</a></h3><p class="price">{i:02d}</p></div>
+  <p class="address">{esc(s['summary'])}</p>
+  <ul class="property-specs" aria-label="{attr(t)} at a glance">{specs}</ul>
+  <a class="text-action property-link" href="#contact" data-property="{k}">Take a closer look {DIAG}</a>
+</article>""")
+    return "\n".join(out)
+
+
+def solutions_json() -> str:
+    data = {s["key"]: {
+        "title": s["title"], "where": KINDS[s["kind"]],
+        "sectors": " · ".join(SECTORS[x][0] for x in s["sectors"]),
+        "image": "assets/img/photos/" + s["image"], "alt": s["alt"],
+        "points": [p for _, p in s["points"]], "description": s["description"],
+    } for s in SOLUTIONS}
+    text = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    return f'<script type="application/json" id="solutions-data">{text}</script>'
+
+
+DIALOG = f"""<dialog class="property-dialog" id="property-dialog" aria-labelledby="dialog-title">
+  <div class="dialog-scroll" id="dialog-scroll">
+    <div class="dialog-content">
+      <div class="dialog-top"><span>Take a closer look</span><button type="button" class="dialog-close" aria-label="Close details">{svg("close")}</button></div>
+      <img class="dialog-image" id="dialog-image" src="assets/img/photos/tracking.jpg" width="1200" height="800" alt="">
+      <div class="dialog-description">
+        <p class="eyebrow" id="dialog-area"></p>
+        <h2 id="dialog-title"></h2>
+        <p class="dialog-price" id="dialog-price"></p>
+        <p id="dialog-description"></p>
+        <ul class="dialog-specs" id="dialog-specs"></ul>
+        <p class="dialog-demo">Designed, installed and supported by our own team in Chennai.</p>
+        <button type="button" class="button" id="ask-property"><span id="ask-label">Ask about this</span> {ARROW}</button>
+      </div>
+    </div>
+  </div>
+</dialog>"""
+
+
+CONTACT = f"""<section class="contact-section" id="contact" aria-labelledby="contact-title">
+  <div class="wrap contact-layout">
+    <div class="contact-copy">
+      <p class="eyebrow"><span class="small-roof" aria-hidden="true"></span>Let's talk</p>
+      <h2 id="contact-title">Tell us where<br> you're headed.</h2>
+      <p>Share a little about your fleet, your city or your vehicle programme. Our team will get back to you.</p>
+      <ul class="contact-lines">
+        <li>{svg("phone")}<span><small>Call us</small><a href="tel:{PHONE_LINK}">{PHONE}</a></span></li>
+        <li>{svg("mail")}<span><small>Email us</small><a href="mailto:{EMAIL}">{EMAIL}</a></span></li>
+        <li>{svg("pin")}<span><small>Visit us</small><a href="{MAPS}" target="_blank" rel="noopener">{esc(ADDRESS)}</a></span></li>
+      </ul>
+    </div>
+    <form id="enquiry-form" class="enquiry-form" data-to="{EMAIL}" action="mailto:{EMAIL}" method="post" enctype="text/plain">
+      <div class="form-row">
+        <label>Your name<input name="name" autocomplete="name" required maxlength="100" placeholder="Your full name"></label><label>Company<input name="company" autocomplete="organization" maxlength="120" placeholder="Optional"></label>
+      </div>
+      <div class="form-row">
+        <label>Email address<input name="email" type="email" autocomplete="email" required maxlength="180" placeholder="you@company.com"></label><label>Phone<input name="phone" type="tel" autocomplete="tel" maxlength="40" placeholder="Optional"></label>
+      </div>
+      <label>How can we help?<textarea name="message" id="enquiry-message" rows="4" required maxlength="2000" placeholder="Your fleet, your city, or the project you have in mind…"></textarea></label>
+      <p class="form-note">This prepares an email to {EMAIL} in your own email app. Nothing is sent from this page.</p>
+      <button class="button button-dark" type="submit">Prepare my email {ARROW}</button><noscript><p>This form needs JavaScript. Please email us at {EMAIL} or call {PHONE}.</p></noscript>
+      <div class="draft-result" id="draft-result" hidden role="status">
+        <h3>Your email is ready.</h3>
+        <p>Open it in your email app and press send, or copy the text into any email to {EMAIL}.</p>
+        <textarea readonly aria-label="Your email" id="draft-text" rows="5"></textarea>
+        <div class="draft-actions"><a class="text-action" id="open-email" href="mailto:{EMAIL}">Open email app {DIAG}</a><button type="button" class="text-action" id="copy-draft">Copy text {svg("mail")}</button></div>
+        <p id="copy-status" role="status"></p>
+      </div>
+    </form>
+  </div>
+</section>"""
+
+
 def shell(meta: dict, body: str, name: str) -> str:
-    title = meta["title"]
-    desc = meta["description"]
+    title, desc = meta["title"], meta["description"]
     url = SITE_URL + ("" if name == "index.html" else name)
     ld = ""
     if name == "index.html":
@@ -256,234 +338,60 @@ def shell(meta: dict, body: str, name: str) -> str:
             "email": EMAIL, "telephone": PHONE,
             "address": {"@type": "PostalAddress", "streetAddress": "No. 36, 4th Floor, GRR Business Centre, Vaidhyaraman Street, T. Nagar",
                         "addressLocality": "Chennai", "postalCode": "600017", "addressRegion": "Tamil Nadu", "addressCountry": "IN"},
-        }, ensure_ascii=False) + "</script>"
-    # 404.html is served for any missing address, so pin its links to the site root
-    robots = '<meta name="robots" content="noindex">\n<base href="' + BASE_PATH + '">' if name == "404.html" else ""
+        }, ensure_ascii=False) + "</script>\n"
+    robots = '<meta name="robots" content="noindex">\n' if name == "404.html" else ""
+    extra = (DIALOG + "\n" + solutions_json()) if 'class="property-card"' in body else ""
     return f"""<!doctype html>
-<html lang="en">
+<html lang="en" id="page-scroll">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f3f5f7">
 <title>{esc(title)}</title>
-<meta name="description" content="{html.escape(desc)}">
+<meta name="description" content="{attr(desc)}">
 <link rel="canonical" href="{url}">
 {robots}<meta property="og:type" content="website">
 <meta property="og:site_name" content="Prime Edge">
-<meta property="og:title" content="{html.escape(title)}">
-<meta property="og:description" content="{html.escape(desc)}">
+<meta property="og:title" content="{attr(title)}">
+<meta property="og:description" content="{attr(desc)}">
 <meta property="og:url" content="{url}">
 <meta property="og:image" content="{SITE_URL}assets/img/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0f4c6e">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&display=swap">
+<link rel="preload" href="assets/fonts/outfit-variable.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="assets/css/lenis.css?v={VERSION}">
 <link rel="stylesheet" href="assets/css/site.css?v={VERSION}">
-<script>document.documentElement.classList.add('js')</script>
-{ld}
-</head>
-<body data-page="{meta.get('nav', '')}">
-{header(meta.get("nav", ""))}
+<script src="assets/js/lenis-1.3.27.min.js" defer></script>
+<script src="assets/js/site.js?v={VERSION}" defer></script>
+{ld}</head>
+<body>
+{svg_library()}
+{header(meta.get("nav", ""), name)}
 <main id="main">
 {body}
 </main>
-{footer()}
-<script src="assets/js/site.js?v={VERSION}" defer></script>
+{footer(name)}
+{extra}
 </body>
 </html>
 """
 
 
-# --------------------------------------------------------------------------- tokens
-def render_catalog() -> str:
-    """The product range: category pills, search, sort and a card grid (filtered by site.js)."""
-    n = len(CATALOG.PRODUCTS)
-    pills = [f'<button type="button" data-cat="all" aria-pressed="true">All products <em>{n}</em></button>']
-    for key, name in CATALOG.CATEGORIES:
-        k = sum(1 for p in CATALOG.PRODUCTS if p["cat"] == key)
-        pills.append(f'<button type="button" data-cat="{key}" aria-pressed="false">{esc(name)} <em>{k}</em></button>')
-    cards = "\n".join(product_card(p) for p in CATALOG.PRODUCTS)
-    return f"""<div class="catalog" data-catalog>
-  <div class="cat-pills" role="group" aria-label="Filter by category">{"".join(pills)}</div>
-  <div class="cat-tools">
-    <label class="cat-search">{icon("search")}<span class="sr">Search products</span><input type="search" placeholder="Search products, e.g. camera, display, tracking" autocomplete="off"></label>
-    <label class="cat-sort"><span>Sort by</span><select aria-label="Sort products"><option value="featured">Featured</option><option value="az">Name A–Z</option><option value="za">Name Z–A</option></select></label>
-  </div>
-  <p class="cat-found" aria-live="polite"><b>{n}</b> products found</p>
-  <div class="pgrid">{cards}</div>
-  <div class="cat-empty" hidden><p>No product matches your search.</p><button type="button" class="btn btn-line btn-sm" data-clear>Clear filters</button></div>
-</div>"""
+def pin_to_root(page: str) -> str:
+    """404.html is served for any missing address, at any depth, so its own links and
+    files must start from the site root. (A <base> tag would break the #icon links.)"""
+    return re.sub(r'(src|href)="(?!https?:|mailto:|tel:|#|/)', lambda m: f'{m.group(1)}="{BASE_PATH}', page)
 
 
-def render_marquee() -> str:
-    names = [p["name"] for p in CATALOG.PRODUCTS if p["cat"] in ("software", "onboard", "safety", "passenger", "revenue")][:16]
-    items = "".join(f'<span>{esc(n)}</span>' for n in names)
-    return (f'<section class="marquee" aria-hidden="true"><div class="mq-track">'
-            f'<div class="mq-set">{items}</div><div class="mq-set">{items}</div></div></section>')
-
-
-def render_slider() -> str:
-    cards = "\n".join(product_card(p, "pcard") for p in CATALOG.PRODUCTS)
-    return f'<div class="slider" data-slider><div class="track" tabindex="0" aria-label="Products">{cards}</div></div>'
-
-
-def contact_options() -> str:
-    opts = ['<option>General enquiry</option>']
-    for key, name in CATALOG.CATEGORIES:
-        items = "".join(f'<option data-slug="{p["slug"]}">{esc(p["name"])}</option>'
-                        for p in CATALOG.PRODUCTS if p["cat"] == key)
-        opts.append(f'<optgroup label="{html.escape(name)}">{items}</optgroup>')
-    opts.append('<optgroup label="Other"><option>Factory fitment (bus manufacturer)</option>'
-                '<option>Smart city / ITMS programme</option><option>Careers</option></optgroup>')
-    return "".join(opts)
-
-
-def product_body(p: dict) -> str:
-    i = CATALOG.PRODUCTS.index(p)
-    prev_p = CATALOG.PRODUCTS[i - 1]
-    next_p = CATALOG.PRODUCTS[(i + 1) % len(CATALOG.PRODUCTS)]
-    cat = CAT_NAME[p["cat"]]
-    hl = "".join(f"<li>{esc(h)}</li>" for h in p["highlights"])
-    feats = "".join(f'<div class="card feature reveal"><span class="tile-ico">{icon(ic)}</span><h3>{esc(t)}</h3><p>{esc(d)}</p></div>'
-                    for ic, t, d in p["features"])
-    grid = "grid-2" if len(p["features"]) in (2, 4) else "grid-3"
-    steps = "".join(f'<div class="step reveal"><span class="tile-ico">{icon(ic)}</span><span class="kicker">{n:02d} · {esc(t)}</span><p>{esc(d)}</p></div>'
-                    for n, (ic, t, d) in enumerate(p["steps"], 1))
-    works = "".join(product_card(BY_SLUG[s], "pcard pcard-sm") for s in p["works"] if s in BY_SLUG)
-    for_ = "".join(f'<span class="chip">{icon("check")}{esc(f)}</span>' for f in p["for"])
-    note = f'<p class="note">{icon("check")} {esc(p["note"])}</p>' if p.get("note") else ""
-    photo_note = "" if product_photo(p)[0] else '<span class="ph-note">Product photo coming soon</span>'
-    if product_photo(p)[1] == "stock":
-        c = credits().get(p["slug"], {})
-        photo_note = (f'<a class="ph-credit" href="credits.html#{p["slug"]}">Photo: {esc(c.get("artist", "see credits"))}'
-                      f' · {esc(c.get("license", ""))}</a>')
-    steps_sec = ("""<section class="sec sec-soft">
-  <div class="wrap">
-    <div class="sec-head center"><span class="eyebrow">How it works</span><h2 class="h2">From the vehicle to the control room</h2></div>
-    <div class="steps">""" + steps + """</div>
-  </div>
-</section>""") if p["steps"] else ""
-    return f"""<section class="p-hero">
-  <div class="wrap">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><a href="products.html">Products</a><span>/</span><a href="products.html?cat={p['cat']}">{esc(cat)}</a></nav>
-    <div class="p-top">
-      <div class="p-media">{product_media(p, big=True)}{photo_note}</div>
-      <div class="p-copy">
-        <span class="tag-cat">{esc(cat)}</span>
-        <h1 class="h1">{esc(p['name'])}</h1>
-        <p class="p-eyebrow">{esc(p['eyebrow'])}</p>
-        <p class="p-tagline">{esc(p['tagline'])}</p>
-        <p class="lead">{esc(p['lead'])}</p>
-        <ul class="ticks">{hl}</ul>
-        <div class="btns"><a class="btn btn-primary" href="contact.html?about={p['slug']}">Get a quote {icon("arrow")}</a><a class="btn btn-line" href="#downloads">{icon("download")} Commercial document</a></div>
-        {note}
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="sec" style="padding-bottom:0">
-  <div class="wrap">{doc_panel(p)}</div>
-</section>
-
-<section class="sec">
-  <div class="wrap">
-    <div class="sec-head"><span class="eyebrow">Key features</span><h2 class="h2">{esc(" ".join(p['h1']))}</h2></div>
-    <div class="{grid}">{feats}</div>
-  </div>
-</section>
-
-{steps_sec}
-
-<section class="sec">
-  <div class="wrap">
-    <div class="sec-head split"><span class="eyebrow">Works with</span><h2 class="h2">Better together</h2>
-      <div class="for"><span class="kicker">Built for</span><div class="chips">{for_}</div></div></div>
-    <div class="pgrid pgrid-4">{works}</div>
-    <nav class="p-nav" aria-label="More products">
-      <a href="{product_url(prev_p)}">{icon("arrow-left")}<span><em>Previous</em>{esc(prev_p['name'])}</span></a>
-      <a href="products.html" class="p-all">{icon("dashboard")} All products</a>
-      <a href="{product_url(next_p)}" class="p-next"><span><em>Next</em>{esc(next_p['name'])}</span>{icon("arrow")}</a>
-    </nav>
-  </div>
-</section>
-
-<section class="sec" style="padding-top:0">
-  <div class="wrap">
-    <div class="cta reveal">
-      {tiles("tiles tiles-cta")}
-      <div><h2 class="h2">Interested in the {esc(p['name'])}?</h2>
-        <p>Tell us your vehicles and programme. We'll send the datasheet and a proposal for a pilot, factory fitment or retrofit.</p></div>
-      <div class="btns"><a class="btn btn-white" href="contact.html?about={p['slug']}">Request datasheet {icon("arrow")}</a></div>
-    </div>
-  </div>
-</section>"""
-
-
-def render_avls() -> str:
-    tabs, panels = [], []
-    for n, area in enumerate(AVLS.AREAS):
-        if "groups" in area:
-            mods = [m for _, ms in area["groups"] for m in ms]
-        else:
-            mods = list(area["modules"])
-        sel = "true" if n == 0 else "false"
-        tabs.append(f'<button type="button" role="tab" id="t-{area["id"]}" aria-controls="p-{area["id"]}" '
-                    f'aria-selected="{sel}">{icon(area["icon"] if area["icon"] in ICONS else "layers")}'
-                    f'<span>{esc(area["name"])}</span><em>{len(mods)}</em></button>')
-        cards = []
-        for name, summary, points, flags in mods:
-            tags = ""
-            if "rev" in flags:
-                tags += '<span class="tag tag-rev">Revenue</span>'
-            if "soon" in flags:
-                tags += '<span class="tag tag-soon">Coming soon</span>'
-            pts = "".join(f"<li>{esc(p)}</li>" for p in points)
-            cards.append(f'<article class="mod"><h4>{esc(name)}</h4><p>{esc(summary)}</p><ul>{pts}</ul>'
-                         + (f'<div class="tags">{tags}</div>' if tags else "") + "</article>")
-        panels.append(f'<div class="ex-panel" role="tabpanel" id="p-{area["id"]}" aria-labelledby="t-{area["id"]}"'
-                      f'{"" if n == 0 else " hidden"}><div class="ex-head"><h3>{esc(area["name"])}</h3>'
-                      f'<p>{esc(area["lead"])}</p></div><div class="mod-grid">{"".join(cards)}</div></div>')
-    return (f'<div class="explorer" data-tabs><div class="ex-tabs" role="tablist" aria-label="AVLS areas">'
-            f'{"".join(tabs)}</div><div class="ex-panels">{"".join(panels)}</div></div>')
-
-
-def fill(body: str) -> str:
-    c = AVLS.counts()
-    values = {
-        "avls:total": str(c["total"]), "avls:areas": str(c["areas"]), "avls:live": str(c["live"]),
-        "avls:explorer": render_avls(), "catalog": render_catalog(), "slider": render_slider(),
-        "products:count": str(len(CATALOG.PRODUCTS)), "marquee": render_marquee(), "contact:options": contact_options(),
-        "tiles": tiles(), "tiles:cta": tiles("tiles tiles-cta"),
-        "phone": PHONE, "phone:link": PHONE_LINK, "email": EMAIL, "address": ADDRESS, "maps": MAPS,
-    }
-    body = re.sub(r"\{\{icon:([\w-]+)\}\}", lambda m: icon(m.group(1)), body)
-    return re.sub(r"\{\{([\w:]+)\}\}", lambda m: values[m.group(1)], body)
-
-
-def credits_body() -> str:
-    rows = []
-    for p in CATALOG.PRODUCTS:
-        c = credits().get(p["slug"])
-        if not c:
-            continue
-        lic = f'<a href="{html.escape(c["license_url"])}" rel="noopener">{esc(c["license"])}</a>' if c.get("license_url") else esc(c["license"])
-        rows.append(f'<tr id="{p["slug"]}"><td><a href="{product_url(p)}">{esc(p["name"])}</a></td>'
-                    f'<td><a href="{html.escape(c["page"])}" rel="noopener">{esc(c["title"])}</a></td>'
-                    f'<td>{esc(c["artist"]) or "Unknown"}</td><td>{lic}</td><td>{esc(c.get("changes", "Cropped and resized"))}</td></tr>')
-    return f"""<section class="page-hero"><div class="wrap">
-  <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><span>Image credits</span></nav>
-  <span class="eyebrow">Image credits</span><h1 class="h1">Image credits</h1>
-  <p class="lead">Images marked "Illustrative image" show the kind of equipment or where it is used. They are not photographs of Prime Edge products. They are used under the licences below, with thanks to their authors.</p>
-</div></section>
-<section class="sec"><div class="wrap"><div class="table-wrap"><table class="credits">
-<thead><tr><th>Used on</th><th>Image</th><th>Author</th><th>Licence</th><th>Changes</th></tr></thead>
-<tbody>{"".join(rows)}</tbody></table></div>
-<p class="note" style="margin-top:20px">Screenshots of AVLS are Prime Edge's own. Photographs on the home, about and products pages are from Unsplash, used under the Unsplash licence.</p>
-</div></section>"""
+def fill(body: str, name: str) -> str:
+    values = {"phone": PHONE, "phone:link": PHONE_LINK, "email": EMAIL, "address": esc(ADDRESS), "maps": MAPS,
+              "home": "" if name == "index.html" else "index.html",
+              "solutions": solution_cards(), "contact": CONTACT}
+    body = re.sub(r"\{\{svg:([\w-]+)\}\}", lambda m: svg(m.group(1)), body)
+    body = body.replace("{{arrow}}", ARROW).replace("{{diag}}", DIAG)
+    return re.sub(r"\{\{([\w:-]+)\}\}", lambda m: values[m.group(1)], body)
 
 
 def redirect_page(target: str) -> str:
@@ -496,29 +404,18 @@ def redirect_page(target: str) -> str:
 """
 
 
-# --------------------------------------------------------------------------- build
 def main() -> None:
     built = []
     for src in sorted(PAGES.glob("*.html")):
         text = src.read_text(encoding="utf-8")
         m = re.match(r"\s*<!--(.*?)-->\s*", text, re.S)
         meta = dict(re.findall(r"^\s*(\w+):\s*(.+?)\s*$", m.group(1), re.M))
-        body = fill(text[m.end():])
-        (ROOT / src.name).write_text(shell(meta, body, src.name), encoding="utf-8")
+        page = shell(meta, fill(text[m.end():], src.name), src.name)
+        if src.name == "404.html":
+            page = pin_to_root(page)
+        (ROOT / src.name).write_text(page, encoding="utf-8")
         built.append(src.name)
-    for p in CATALOG.PRODUCTS:
-        if "page" in p:
-            continue
-        name = product_url(p)
-        meta = {"title": f"{p['name']} — {p['eyebrow']} | Prime Edge", "description": p["tagline"] + " " + p["lead"], "nav": "products"}
-        (ROOT / name).write_text(shell(meta, product_body(p), name), encoding="utf-8")
-        built.append(name)
-    meta = {"title": "Image credits | Prime Edge", "description": "Credits and licences for illustrative images used on the Prime Edge website.", "nav": "none"}
-    (ROOT / "credits.html").write_text(shell(meta, credits_body(), "credits.html"), encoding="utf-8")
-    built.append("credits.html")
     for old, new in REDIRECTS.items():
-        if old in built:
-            continue
         (ROOT / old).write_text(redirect_page(new), encoding="utf-8")
     urls = "".join(f"  <url><loc>{SITE_URL}{'' if p == 'index.html' else p}</loc></url>\n"
                    for p in built if p != "404.html")
